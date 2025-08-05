@@ -1,0 +1,75 @@
+# ================================
+# Laravel (api/)
+# ================================
+
+# Logs & system files
+/api/*.log
+/api/.DS_Store
+/api/Thumbs.db
+
+# Environment files
+/api/.env
+/api/.env.backup
+/api/.env.production
+/api/auth.json
+
+# Laravel-specific caches/configs
+/api/.phpactor.json
+/api/.phpunit.result.cache
+/api/.phpunit.cache
+
+# IDE & Editor configs
+/api/.idea
+/api/.vscode
+/api/.fleet
+/api/.zed
+
+# Vendor, node modules, and build outputs
+/api/vendor
+/api/node_modules
+/api/public/build
+/api/public/hot
+/api/public/storage
+
+# Storage and keys
+/api/storage/*.key
+/api/storage/pail
+
+# Optional Laravel project configs
+/api/.nova
+/api/Homestead.json
+/api/Homestead.yaml
+
+# ================================
+# Vue 3 Frontend (frontend/)
+# ================================
+
+# Logs
+/frontend/logs
+/frontend/*.log
+/frontend/npm-debug.log*
+/frontend/yarn-debug.log*
+/frontend/yarn-error.log*
+/frontend/pnpm-debug.log*
+/frontend/lerna-debug.log*
+
+# Dependencies
+/frontend/node_modules
+
+# Build output
+/frontend/dist
+/frontend/dist-ssr
+
+# Local overrides
+/frontend/*.local
+
+# Editor & IDE config
+/frontend/.vscode/*
+!/frontend/.vscode/extensions.json
+/frontend/.idea
+/frontend/.DS_Store
+/frontend/*.suo
+/frontend/*.ntvs*
+/frontend/*.njsproj
+/frontend/*.sln
+/frontend/*.sw?
