@@ -5,7 +5,7 @@ import { RouterLink, RouterView } from "vue-router";
 
 <template>
   <div>
-    <h1>My Vue App</h1>
+    <h1>Client Bridge</h1>
     <nav>
       <router-link to="/">App</router-link> |
       <router-link to="/home">Home</router-link>

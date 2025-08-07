@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Project;
 use Illuminate\Http\Request;
-
+use Illuminate\Support\Facades\Auth;
 
 class ProjectController extends Controller
 {
@@ -22,6 +22,8 @@ class ProjectController extends Controller
             'client_id' => 'required|exists:users,id',
             'freelancer_id' => 'required|exists:users,id',
         ]);
+
+ //       $data['freelancer_id'] = Auth::id();
 
         return Project::create($data);
     }

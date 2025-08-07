@@ -2,13 +2,15 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
-use Illuminate\Support\Facades\Request;
 use App\Http\Controllers\Api\ProjectController;
 use App\Http\Controllers\Api\InvoiceController;
 use App\Http\Controllers\Api\MessageController;
 use App\Http\Controllers\Api\UploadController;
 use App\Http\Controllers\NewPasswordController;
 use App\Http\Controllers\PasswordResetLinkController;
+use App\Http\Controllers\Api\ClientController;
+use Illuminate\Http\Request;
+use App\Http\Controllers\Api\FreelancerController;
 
 // Protected routes (token-based auth)
 Route::middleware('auth:sanctum')->group(function () {
@@ -38,6 +40,12 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Upload routes
     Route::post('/uploads', [UploadController::class, 'store']);
+
+    // Client routes
+    Route::get('/clients', [ClientController::class, 'index']);
+
+    // Freelancer routes
+    Route::get('/freelancers', [FreelancerController::class, 'index']);
 });
 
 // Public routes
