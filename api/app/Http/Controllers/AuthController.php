@@ -18,13 +18,21 @@ class AuthController extends Controller
 
     public function register(RegisterRequest $request)
     {
-        User::create([
+        // Create the user
+        $user = User::create([
             'name' => $request->name,
             'email' => $request->email,
             'password' => Hash::make($request->password),
         ]);
 
-        return response()->json(['message' => 'User registered successfully']);
+        // Generate token
+        $token = $user->createToken('auth_token')->plainTextToken;
+
+        // Return token response
+        return response()->json([
+            'access_token' => $token,
+            'token_type' => 'Bearer',
+        ]);
     }
 
     public function login(LoginRequest $request)

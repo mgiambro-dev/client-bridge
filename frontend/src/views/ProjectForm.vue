@@ -12,8 +12,10 @@
           id="name"
           type="text"
           class="w-full border rounded px-3 py-2"
-          required
         />
+        <p v-if="fieldErrors.name" class="text-red-500 text-sm mt-1">
+          {{ fieldErrors.name[0] }}
+        </p>
       </div>
 
       <div class="mb-4">
@@ -25,6 +27,7 @@
           id="description"
           class="w-full border rounded px-3 py-2"
           rows="4"
+          :class="fieldErrors.description ? 'border-red-500' : ''"
         ></textarea>
       </div>
 
@@ -39,6 +42,9 @@
             {{ client.name || client.email }}
           </option>
         </select>
+        <p v-if="fieldErrors.client_id" class="text-red-500 text-sm mt-1">
+          {{ fieldErrors.client_id[0] }}
+        </p>
       </div>
 
       <div class="mb-4">
@@ -56,6 +62,9 @@
             {{ freelancer.name || freelancer.email }}
           </option>
         </select>
+        <p v-if="fieldErrors.freelancer_id" class="text-red-500 text-sm mt-1">
+          {{ fieldErrors.freelancer_id[0] }}
+        </p>
       </div>
 
       <div class="mb-4">
@@ -86,6 +95,9 @@ import api from "../api/axios";
 import { useRouter } from "vue-router";
 
 const router = useRouter();
+const fieldErrors = ref({});
+
+fieldErrors.value = {};
 
 const form = ref({
   name: "",
@@ -106,7 +118,13 @@ async function submit() {
     router.push("/dashboard");
   } catch (err) {
     console.error(err);
-    error.value = "Failed to create project. Check your role and input.";
+
+    if (err.response && err.response.status === 422) {
+      fieldErrors.value = err.response.data.errors;
+      console.log(fieldErrors.value);
+    } else {
+      error.value = "Failed to create project. Please try again.";
+    }
   }
 }
 
@@ -124,8 +142,12 @@ onMounted(async () => {
 
   // Pre-fill freelancer if user is freelancer
   const me = JSON.parse(localStorage.getItem("user"));
+
   if (me?.role === "freelancer") {
     form.value.freelancer_id = me.id;
+  }
+  if (me?.role === "client") {
+    form.value.client_id = me.id;
   }
 });
 </script>

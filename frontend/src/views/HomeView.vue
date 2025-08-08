@@ -1,6 +1,6 @@
 <template>
   <div>
-    <h1>Vue + Laravel API Test</h1>
+    <h1 class="text-blue-500">Vue + Laravel API Test</h1>
     <p v-if="loading">Loading...</p>
     <p v-else>{{ message }}</p>
   </div>

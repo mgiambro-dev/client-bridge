@@ -42,7 +42,16 @@ async function login() {
       password: password.value,
     })
 
-    localStorage.setItem('token', res.data.access_token)
+    const token = res.data.access_token
+    localStorage.setItem('token', token)
+
+    // Set token for future requests
+    api.defaults.headers.common['Authorization'] = `Bearer ${token}`
+
+    // Get user info
+    const userRes = await api.get('/user')
+    localStorage.setItem('user', JSON.stringify(userRes.data))
+
     router.push('/dashboard')
   } catch (err) {
     console.error(err)

@@ -11,6 +11,7 @@ use App\Http\Controllers\PasswordResetLinkController;
 use App\Http\Controllers\Api\ClientController;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Api\FreelancerController;
+use App\Http\Controllers\Api\ProfileController;
 
 // Protected routes (token-based auth)
 Route::middleware('auth:sanctum')->group(function () {
@@ -46,6 +47,9 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Freelancer routes
     Route::get('/freelancers', [FreelancerController::class, 'index']);
+
+    // Profile routes
+    Route::put('/profile', [ProfileController::class, 'update']);
 });
 
 // Public routes

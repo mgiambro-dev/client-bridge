@@ -23,8 +23,6 @@ class ProjectController extends Controller
             'freelancer_id' => 'required|exists:users,id',
         ]);
 
- //       $data['freelancer_id'] = Auth::id();
-
         return Project::create($data);
     }
 
