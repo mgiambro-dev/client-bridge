@@ -1,10 +1,14 @@
 import { createRouter, createWebHistory } from "vue-router";
 import HomeView from "../views/HomeView.vue";
 import DashboardView from "../views/DashboardView.vue";
-import LoginView from "../views/LoginView.vue";
+import LoginView from "../views/LoginForm.vue";
 import ProjectForm from "../views/ProjectForm.vue";
-import RegisterView from "../views/RegisterView.vue";
-import ProfileView from "../views/ProfileView.vue";
+import RegisterView from "../views/RegisterForm.vue";
+import ProfileView from "../views/ProfileForm.vue";
+import PasswordForgotForm from "../views/PasswordForgotForm.vue";
+import PasswordResetForm from "../views/PasswordResetForm.vue";
+import InviteAcceptForm from "../views/InviteAcceptForm.vue";
+import ProjectsView from "../views/ProjectsView.vue";
 
 //import App from '../App.vue'
 
@@ -20,6 +24,27 @@ const routes = [
     name: "ProjectCreate",
     component: ProjectForm,
     meta: { requiresAuth: true },
+  },
+  { path: "/projects", name: "Projects", component: ProjectsView },
+  {
+    path: "/forgot-password",
+    name: "Forgot Password",
+    component: PasswordForgotForm,
+  },
+  {
+    path: "/forgot-password",
+    name: "Forgot Password",
+    component: PasswordForgotForm,
+  },
+  {
+    path: "/reset-password",
+    name: "Reset Password",
+    component: PasswordResetForm,
+  },
+  {
+    path: "/invite-accept",
+    name: "Invitee Accept",
+    component: InviteAcceptForm,
   },
 ];
 
