@@ -2,7 +2,7 @@
   <div class="p-6 max-w-xl mx-auto">
     <h1 class="text-2xl font-bold mb-4">Edit Project</h1>
 
-    <form @submit.prevent="updateProject">
+    <form @submit.prevent="handleUpdate">
       <div class="mb-4">
         <label class="block text-sm font-medium mb-1">Project Name</label>
         <input
@@ -11,6 +11,9 @@
           class="w-full border rounded px-3 py-2"
           required
         />
+        <p v-if="projectsStore.errors.name" class="text-red-500 text-sm">
+          {{ projectsStore.errors.name[0] }}
+        </p>
       </div>
 
       <div class="mb-4">
@@ -20,6 +23,9 @@
           class="w-full border rounded px-3 py-2"
           rows="4"
         ></textarea>
+        <p v-if="projectsStore.errors.description" class="text-red-500 text-sm">
+          {{ projectsStore.errors.description[0] }}
+        </p>
       </div>
 
       <div class="mb-4">
@@ -29,52 +35,53 @@
           <option value="active">Active</option>
           <option value="completed">Completed</option>
         </select>
+        <p v-if="projectsStore.errors.status" class="text-red-500 text-sm">
+          {{ projectsStore.errors.status[0] }}
+        </p>
       </div>
 
       <button
         type="submit"
         class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700"
+        :disabled="projectsStore.loading"
       >
-        Save Changes
+        {{ projectsStore.loading ? "Saving..." : "Save Changes" }}
       </button>
     </form>
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { reactive, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import api from '../api/axios'
+import { useProjectsStore } from '../stores/projects'
 
 const route = useRoute()
 const router = useRouter()
-const form = ref({
+const projectsStore = useProjectsStore()
+
+const form = reactive({
   name: '',
   description: '',
   status: 'draft'
 })
 
 onMounted(async () => {
-  try {
-    const res = await api.get(`/projects/${route.params.id}`)
-    form.value = {
-      name: res.data.name,
-      description: res.data.description,
-      status: res.data.status
-    }
-  } catch (err) {
-    console.error(err)
+  await projectsStore.fetchProject(route.params.id)
+  if (projectsStore.currentProject) {
+    form.name = projectsStore.currentProject.name
+    form.description = projectsStore.currentProject.description
+    form.status = projectsStore.currentProject.status
   }
 })
 
-async function updateProject() {
-  try {
-    await api.put(`/projects/${route.params.id}`, form.value)
+async function handleUpdate() {
+  await projectsStore.updateProject(route.params.id, form)
+  if (!projectsStore.error && Object.keys(projectsStore.errors).length === 0) {
     alert('Project updated!')
     router.push(`/projects/${route.params.id}`)
-  } catch (err) {
-    console.error(err)
-    alert('Failed to update project.')
+  } else {
+    alert(projectsStore.error || 'Validation errors occurred.')
   }
 }
 </script>

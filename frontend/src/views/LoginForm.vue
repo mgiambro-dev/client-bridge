@@ -81,11 +81,15 @@ watch(() => authStore.error, (newError) => {
 })
 
 async function handleLogin() {
-  try {
-    await authStore.login({ email: email.value, password: password.value })
+  const success = await authStore.login({
+    email: email.value,
+    password: password.value
+  })
+
+  if (success) {
     router.push('/dashboard')
-  } catch {
-    // errors and error are already set in store
   }
+  // else — store already has error messages, so the template shows them
 }
+
 </script>

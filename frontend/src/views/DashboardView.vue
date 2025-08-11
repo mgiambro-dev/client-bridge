@@ -27,25 +27,24 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
-import api from '../api/axios'
+import { computed, onMounted } from "vue";
+import { useProjectsStore } from "../stores/projects";
 
-const stats = ref({
-  total: 0,
-  active: 0,
-  completed: 0,
-})
+const projectsStore = useProjectsStore();
 
-onMounted(async () => {
-  try {
-    const res = await api.get('/projects')
-    const projects = res.data.data || res.data
-
-    stats.value.total = projects.length
-    stats.value.active = projects.filter(p => p.status === 'active').length
-    stats.value.completed = projects.filter(p => p.status === 'completed').length
-  } catch (err) {
-    console.error(err)
+onMounted(() => {
+  if (!projectsStore.projects.length) {
+    projectsStore.fetchProjects();
   }
-})
+});
+
+const stats = computed(() => {
+  const projects = projectsStore.projects || [];
+  return {
+    total: projects.length,
+    active: projects.filter((p) => p.status === "active").length,
+    completed: projects.filter((p) => p.status === "completed").length,
+  };
+});
 </script>
+

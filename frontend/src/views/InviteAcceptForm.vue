@@ -1,59 +1,72 @@
 <template>
   <div class="p-6 max-w-md mx-auto">
     <h1 class="text-2xl font-bold mb-4">Accept Invitation</h1>
-    <form @submit.prevent="acceptInvite">
-      <div class="mb-4">
+
+    <form @submit.prevent="handleAcceptInvite" class="space-y-4">
+      <div>
         <label>Name</label>
-        <input v-model="name" type="text" class="w-full border rounded px-3 py-2" />
+        <input v-model="form.name" type="text" class="w-full border rounded px-3 py-2" />
+        <p v-if="errors.name" class="text-sm text-red-600">{{ errors.name[0] }}</p>
       </div>
-      <div class="mb-4">
+
+      <div>
         <label>Password</label>
-        <input v-model="password" type="password" class="w-full border rounded px-3 py-2" />
+        <input v-model="form.password" type="password" class="w-full border rounded px-3 py-2" />
+        <p v-if="errors.password" class="text-sm text-red-600">{{ errors.password[0] }}</p>
       </div>
-      <div class="mb-4">
+
+      <div>
         <label>Confirm Password</label>
-        <input v-model="password_confirmation" type="password" class="w-full border rounded px-3 py-2" />
+        <input
+          v-model="form.password_confirmation"
+          type="password"
+          class="w-full border rounded px-3 py-2"
+        />
       </div>
-      <button class="bg-blue-600 text-white px-4 py-2 rounded">Complete Registration</button>
+
+      <button
+        type="submit"
+        :disabled="inviteStore.loading"
+        class="bg-blue-600 text-white px-4 py-2 rounded disabled:opacity-50"
+      >
+        <span v-if="inviteStore.loading">Processing...</span>
+        <span v-else>Complete Registration</span>
+      </button>
     </form>
-    <p v-if="message" class="mt-4 text-green-600">{{ message }}</p>
+
+    <p v-if="inviteStore.success" class="mt-4 text-green-600">{{ inviteStore.success }}</p>
+    <p v-if="inviteStore.error" class="mt-4 text-red-600">{{ inviteStore.error }}</p>
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted } from "vue";
+import { reactive, onMounted } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import api from "../api/axios";
+import { useInviteStore } from "../stores/invite";
 
 const route = useRoute();
 const router = useRouter();
+const inviteStore = useInviteStore();
 
-const token = ref("");
-const email = ref("");
-const name = ref("");
-const password = ref("");
-const password_confirmation = ref("");
-const message = ref("");
-
-onMounted(() => {
-  token.value = route.query.token || "";
-  email.value = route.query.email || "";
+const form = reactive({
+  token: "",
+  email: "",
+  name: "",
+  password: "",
+  password_confirmation: "",
 });
 
-async function acceptInvite() {
-  try {
-    await api.post("/invite/accept", {
-      token: token.value,
-      email: email.value,
-      name: name.value,
-      password: password.value,
-      password_confirmation: password_confirmation.value,
-    });
-    message.value = "Account setup complete! Redirecting to login...";
+const errors = inviteStore.errors;
+
+onMounted(() => {
+  form.token = route.query.token || "";
+  form.email = route.query.email || "";
+});
+
+async function handleAcceptInvite() {
+  const success = await inviteStore.acceptInvite(form);
+  if (success) {
     setTimeout(() => router.push("/login"), 2000);
-  } catch (err) {
-    console.error(err);
-    message.value = "Failed to accept invite.";
   }
 }
 </script>

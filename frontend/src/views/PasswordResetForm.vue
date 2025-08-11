@@ -1,53 +1,75 @@
 <template>
   <div class="p-6 max-w-md mx-auto">
     <h1 class="text-2xl font-bold mb-4">Reset Password</h1>
-    <form @submit.prevent="resetPassword">
-      <div class="mb-4">
+
+    <form @submit.prevent="handleResetPassword" class="space-y-4">
+      <div>
         <label>New Password</label>
-        <input v-model="password" type="password" class="w-full border rounded px-3 py-2" />
+        <input
+          v-model="form.password"
+          type="password"
+          class="w-full border rounded px-3 py-2"
+        />
+        <p v-if="errors.password" class="text-sm text-red-600">
+          {{ errors.password[0] }}
+        </p>
       </div>
-      <div class="mb-4">
+
+      <div>
         <label>Confirm Password</label>
-        <input v-model="password_confirmation" type="password" class="w-full border rounded px-3 py-2" />
+        <input
+          v-model="form.password_confirmation"
+          type="password"
+          class="w-full border rounded px-3 py-2"
+        />
       </div>
-      <button class="bg-blue-600 text-white px-4 py-2 rounded">Reset</button>
+
+      <button
+        type="submit"
+        :disabled="resetStore.loading"
+        class="bg-blue-600 text-white px-4 py-2 rounded disabled:opacity-50"
+      >
+        <span v-if="resetStore.loading">Processing...</span>
+        <span v-else>Reset</span>
+      </button>
     </form>
-    <p v-if="message" class="mt-4 text-green-600">{{ message }}</p>
+
+    <p v-if="resetStore.success" class="mt-4 text-green-600">
+      {{ resetStore.success }}
+    </p>
+    <p v-if="resetStore.error" class="mt-4 text-red-600">
+      {{ resetStore.error }}
+    </p>
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted } from "vue";
+import { reactive, onMounted } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import api from "../api/axios";
+import { usePasswordResetStore } from "../stores/passwordReset";
 
 const route = useRoute();
 const router = useRouter();
+const resetStore = usePasswordResetStore();
 
-const token = ref("");
-const email = ref("");
-const password = ref("");
-const password_confirmation = ref("");
-const message = ref("");
-
-onMounted(() => {
-  token.value = route.query.token || "";
-  email.value = route.query.email || "";
+const form = reactive({
+  token: "",
+  email: "",
+  password: "",
+  password_confirmation: "",
 });
 
-async function resetPassword() {
-  try {
-    await api.post("/reset-password", {
-      token: token.value,
-      email: email.value,
-      password: password.value,
-      password_confirmation: password_confirmation.value,
-    });
-    message.value = "Password reset successful! You can now log in.";
+const errors = resetStore.errors;
+
+onMounted(() => {
+  form.token = route.query.token || "";
+  form.email = route.query.email || "";
+});
+
+async function handleResetPassword() {
+  const success = await resetStore.resetPassword(form);
+  if (success) {
     setTimeout(() => router.push("/login"), 2000);
-  } catch (err) {
-    console.error(err);
-    message.value = "Failed to reset password.";
   }
 }
 </script>

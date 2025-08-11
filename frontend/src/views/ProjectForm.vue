@@ -94,10 +94,12 @@ import { ref, onMounted, watch } from "vue";
 import api from "../api/axios";
 import { useRouter } from "vue-router";
 import { useProjectsStore } from "../stores/projects";
+import { useAuthStore } from "../stores/auth"
 
 const router = useRouter();
 const fieldErrors = ref({});
 const projectsStore = useProjectsStore();
+const authStore = useAuthStore();
 
 fieldErrors.value = {};
 
@@ -122,24 +124,6 @@ watch(() => projectsStore.error, newError => {
   error.value = newError
 })
 
-// async function submit() {
-//   try {
-//     const res = await api.post("/projects", form.value);
-//     message.value = "Project created!";
-//     router.push("/dashboard");
-//   } catch (err) {
-//     console.error(err);
-
-//     if (err.response && err.response.status === 422) {
-//       fieldErrors.value = err.response.data.errors;
-//       console.log(fieldErrors.value);
-//     } else {
-//       error.value = "Failed to create project. Please try again.";
-//     }
-//   }
-// }
-
-
 async function handleCreate() {
   error.value = ''
   errors.value = {}
@@ -154,24 +138,43 @@ async function handleCreate() {
 
 onMounted(async () => {
   try {
-    const [clientsRes, freelancersRes] = await Promise.all([
-      api.get("/clients"),
-      api.get("/freelancers"),
-    ]);
-    clients.value = clientsRes.data;
-    freelancers.value = freelancersRes.data;
+    const requests = []
+
+    // Only fetch what we actually need
+    if (authStore.user?.role !== "client") {
+      requests.push(api.get("/clients"))
+    } else {
+      clients.value = [authStore.user] // current client
+    }
+
+    if (authStore.user?.role !== "freelancer") {
+      requests.push(api.get("/freelancers"))
+    } else {
+      freelancers.value = [authStore.user] // current freelancer
+    }
+
+    const results = await Promise.all(requests)
+
+    // Assign API responses in order based on which requests ran
+    let resIndex = 0
+    if (authStore.user?.role !== "client") {
+      clients.value = results[resIndex++].data
+    }
+    if (authStore.user?.role !== "freelancer") {
+      freelancers.value = results[resIndex]?.data || []
+    }
+
   } catch (err) {
-    console.error("Failed to load users", err);
+    console.error("Failed to load clients/freelancers", err)
   }
 
-  // Pre-fill freelancer if user is freelancer
-  const me = JSON.parse(localStorage.getItem("user"));
+  // Pre-fill IDs based on logged-in role
+  if (authStore.user?.role === "freelancer") {
+    form.value.freelancer_id = authStore.user.id
+  }
+  if (authStore.user?.role === "client") {
+    form.value.client_id = authStore.user.id
+  }
+})
 
-  if (me?.role === "freelancer") {
-    form.value.freelancer_id = me.id;
-  }
-  if (me?.role === "client") {
-    form.value.client_id = me.id;
-  }
-});
 </script>

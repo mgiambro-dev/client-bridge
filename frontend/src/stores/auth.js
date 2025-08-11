@@ -12,29 +12,39 @@ export const useAuthStore = defineStore("auth", {
     isAuthenticated: (state) => !!state.token && !!state.user,
   },
   actions: {
+    // stores/auth.js (actions)
     async login(credentials) {
       this.errors = {};
       this.error = "";
-      
+
       try {
         const res = await api.post("/login", credentials);
         this.token = res.data.access_token;
         localStorage.setItem("token", this.token);
 
-        const userRes = await api.get("/user", {
-          headers: { Authorization: `Bearer ${this.token}` },
-        });
+        api.defaults.headers.common["Authorization"] = `Bearer ${this.token}`;
+
+        const userRes = await api.get("/user");
         this.user = userRes.data;
         localStorage.setItem("user", JSON.stringify(this.user));
+
+        return true; // ✅ success
       } catch (err) {
         if (err.response?.status === 422) {
           this.errors = err.response.data.errors || {};
-        } else {
+        } else if (err.response?.status === 401) {
           this.error = "Invalid credentials. Please try again.";
+        } else {
+          this.error = "An unexpected error occurred.";
         }
+
+        this.token = "";
+        localStorage.removeItem("token");
+        delete api.defaults.headers.common["Authorization"];
+
+        return false; // ❌ failure
       }
     },
-
     async register(data) {
       this.errors = {};
       this.error = "";

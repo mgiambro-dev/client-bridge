@@ -10,7 +10,7 @@
       </router-link>
     </div>
 
-    <div v-if="loading" class="text-gray-500">Loading...</div>
+    <div v-if="projectsStore.loading" class="text-gray-500">Loading...</div>
     <div v-else>
       <table class="min-w-full bg-white shadow rounded-lg">
         <thead>
@@ -22,7 +22,7 @@
         </thead>
         <tbody>
           <tr
-            v-for="project in projects"
+            v-for="project in projectsStore.projects"
             :key="project.id"
             class="border-t hover:bg-gray-50"
           >
@@ -46,20 +46,12 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from "vue";
-import api from "../api/axios";
+import { onMounted } from 'vue'
+import { useProjectsStore } from '../stores/projects'
 
-const projects = ref([]);
-const loading = ref(true);
+const projectsStore = useProjectsStore()
 
-onMounted(async () => {
-  try {
-    const res = await api.get("/projects");
-    projects.value = res.data.data || res.data;
-  } catch (err) {
-    console.error(err);
-  } finally {
-    loading.value = false;
-  }
-});
+onMounted(() => {
+  projectsStore.fetchProjects()
+})
 </script>
