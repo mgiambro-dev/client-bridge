@@ -9,6 +9,8 @@ import PasswordForgotForm from "../views/PasswordForgotForm.vue";
 import PasswordResetForm from "../views/PasswordResetForm.vue";
 import InviteAcceptForm from "../views/InviteAcceptForm.vue";
 import ProjectsView from "../views/ProjectsView.vue";
+import ProjectDetail from "../views/ProjectDetail.vue";
+import ProjectEdit from "../views/ProjectEdit.vue";
 
 //import App from '../App.vue'
 
@@ -26,6 +28,8 @@ const routes = [
     meta: { requiresAuth: true },
   },
   { path: "/projects", name: "Projects", component: ProjectsView },
+  { path: "/projects/:id", component: ProjectDetail },
+  { path: '/projects/:id/edit', component: ProjectEdit },
   {
     path: "/forgot-password",
     name: "Forgot Password",

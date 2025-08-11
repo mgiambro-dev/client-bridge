@@ -1,114 +1,130 @@
 <template>
-  <div class="p-6 max-w-md mx-auto">
-    <h1 class="text-2xl font-bold mb-4">My Profile</h1>
+  <div class="max-w-lg mx-auto p-6 bg-white rounded shadow">
+    <h1 class="text-xl font-bold mb-4">Profile Settings</h1>
 
-    <form @submit.prevent="updateProfile">
+    <form @submit.prevent="updateProfile" class="space-y-4">
       <!-- Name -->
-      <div class="mb-4">
-        <label class="block text-sm font-medium mb-1" for="name">Name</label>
+      <div>
+        <label class="block text-sm font-medium text-gray-700">Name</label>
         <input
-          v-model="form.name"
-          id="name"
+          v-model="name"
           type="text"
-          class="w-full border rounded px-3 py-2"
-          :class="errors.name ? 'border-red-500' : ''"
+          class="mt-1 block w-full border rounded-md shadow-sm px-3 py-2"
         />
-        <p v-if="errors.name" class="text-red-500 text-sm">{{ errors.name[0] }}</p>
+        <p v-if="errors && errors.name" class="mt-1 text-sm text-red-600">
+          {{ errors.name[0] }}
+        </p>
       </div>
 
       <!-- Email -->
-      <div class="mb-4">
-        <label class="block text-sm font-medium mb-1" for="email">Email</label>
+      <div>
+        <label class="block text-sm font-medium text-gray-700">Email</label>
         <input
-          v-model="form.email"
-          id="email"
+          v-model="email"
           type="email"
-          class="w-full border rounded px-3 py-2"
-          :class="errors.email ? 'border-red-500' : ''"
+          class="mt-1 block w-full border rounded-md shadow-sm px-3 py-2"
         />
-        <p v-if="errors.email" class="text-red-500 text-sm">{{ errors.email[0] }}</p>
+        <p v-if="errors && errors.email" class="mt-1 text-sm text-red-600">
+          {{ errors.email[0] }}
+        </p>
       </div>
 
-      <!-- Password -->
-      <div class="mb-4">
-        <label class="block text-sm font-medium mb-1" for="password">New Password</label>
+      <!-- Password (optional) -->
+      <div>
+        <label class="block text-sm font-medium text-gray-700"
+          >New Password</label
+        >
         <input
-          v-model="form.password"
-          id="password"
+          v-model="password"
           type="password"
-          class="w-full border rounded px-3 py-2"
-          :class="errors.password ? 'border-red-500' : ''"
+          placeholder="Leave blank to keep current password"
+          class="mt-1 block w-full border rounded-md shadow-sm px-3 py-2"
         />
-        <p v-if="errors.password" class="text-red-500 text-sm">{{ errors.password[0] }}</p>
+        <p v-if="errors && errors.password" class="mt-1 text-sm text-red-600">
+          {{ errors.password[0] }}
+        </p>
       </div>
 
-      <!-- Confirm Password -->
-      <div class="mb-4">
-        <label class="block text-sm font-medium mb-1" for="password_confirmation">Confirm Password</label>
+      <!-- Password Confirmation -->
+      <div>
+        <label class="block text-sm font-medium text-gray-700"
+          >Confirm New Password</label
+        >
         <input
-          v-model="form.password_confirmation"
-          id="password_confirmation"
+          v-model="passwordConfirmation"
           type="password"
-          class="w-full border rounded px-3 py-2"
+          placeholder="Confirm new password"
+          class="mt-1 block w-full border rounded-md shadow-sm px-3 py-2"
         />
       </div>
+
+      <!-- General error -->
+      <p v-if="error" class="text-sm text-red-600">{{ error }}</p>
 
       <button
         type="submit"
-        class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700"
+        class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
       >
-        Save Changes
+        Update Profile
       </button>
     </form>
-
-    <p v-if="formMessage" class="mt-4 text-green-600">{{ formMessage }}</p>
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted } from "vue";
-import api from "../api/axios";
+import { ref, watch, onMounted } from "vue";
+import { useAuthStore } from "../stores/auth";
+import { useRouter } from 'vue-router'
 
-const form = ref({
-  name: "",
-  email: "",
-  password: "",
-  password_confirmation: ""
-});
+const authStore = useAuthStore();
+const router = useRouter();
+
+const name = ref("");
+const email = ref("");
+const password = ref("");
+const passwordConfirmation = ref("");
 
 const errors = ref({});
-const formMessage = ref("");
+const error = ref("");
 
-onMounted(async () => {
-  try {
-    const res = await api.get("/user");
-    form.value.name = res.data.name;
-    form.value.email = res.data.email;
-  } catch (err) {
-    console.error("Failed to load profile", err);
+onMounted(() => {
+  if (authStore.user) {
+    name.value = authStore.user.name;
+    email.value = authStore.user.email;
   }
 });
 
+watch(
+  () => authStore.errors,
+  (newErrors) => {
+    errors.value = newErrors;
+  }
+);
+watch(
+  () => authStore.error,
+  (newError) => {
+    error.value = newError;
+  }
+);
+
 async function updateProfile() {
+  error.value = "";
   errors.value = {};
-  formMessage.value = "";
 
-  try {
-    const res = await api.put("/profile", form.value);
+  await authStore.updateProfile({
+    name: name.value,
+    email: email.value,
+    password: password.value,
+    password_confirmation: passwordConfirmation.value,
+  });
 
-    // Update localStorage
-    localStorage.setItem("user", JSON.stringify(res.data.user));
-
-    formMessage.value = "Profile updated successfully!";
-    form.value.password = "";
-    form.value.password_confirmation = "";
-  } catch (err) {
-    if (err.response?.status === 422) {
-      errors.value = err.response.data.errors;
-    } else {
-      console.error(err);
-      formMessage.value = "Failed to update profile.";
-    }
+  // After calling register, check if any errors exist in the store:
+  if (!authStore.error && Object.keys(authStore.errors).length === 0) {
+    router.push("/dashboard");
+  } else {
+    // Update local error refs to display in your form if you want
+    error.value = authStore.error;
+    errors.value = authStore.errors;
   }
 }
 </script>

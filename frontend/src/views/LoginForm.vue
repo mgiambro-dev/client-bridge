@@ -3,7 +3,7 @@
     <div class="max-w-md w-full bg-white rounded-lg shadow p-8">
       <h2 class="text-2xl font-bold text-gray-900 mb-6 text-center">Sign in to your account</h2>
 
-      <form @submit.prevent="login" class="space-y-4">
+      <form @submit.prevent="handleLogin" class="space-y-4">
         <!-- Email -->
         <div>
           <label for="email" class="block text-sm font-medium text-gray-700">Email address</label>
@@ -15,7 +15,7 @@
             class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm
                    placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
           />
-          <p v-if="errors.email" class="mt-1 text-sm text-red-600">{{ errors.email[0] }}</p>
+          <p v-if="errors && errors.email" class="mt-1 text-sm text-red-600">{{ errors.email[0] }}</p>
         </div>
 
         <!-- Password -->
@@ -29,7 +29,7 @@
             class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm
                    placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
           />
-          <p v-if="errors.password" class="mt-1 text-sm text-red-600">{{ errors.password[0] }}</p>
+          <p v-if="errors && errors.password" class="mt-1 text-sm text-red-600">{{ errors.password[0] }}</p>
         </div>
 
         <!-- Error -->
@@ -58,38 +58,34 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
-import api from '../api/axios'
+import { ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import { useAuthStore } from '../stores/auth'
 
 const router = useRouter()
+const authStore = useAuthStore()
+
 const email = ref('')
 const password = ref('')
-const error = ref('')
+
+// Bind errors and error from the store
 const errors = ref({})
+const error = ref('')
 
-async function login() {
-  error.value = ''
-  errors.value = {}
+// Watch authStore errors and error, sync them locally for template use
+watch(() => authStore.errors, (newErrors) => {
+  errors.value = newErrors
+})
+watch(() => authStore.error, (newError) => {
+  error.value = newError
+})
 
+async function handleLogin() {
   try {
-    console.log(password.value);
-    const res = await api.post('/login', { email: email.value, password: password.value })
-    localStorage.setItem('token', res.data.access_token)
-
-    // Fetch and store user
-    const userRes = await api.get('/user', {
-      headers: { Authorization: `Bearer ${res.data.access_token}` },
-    })
-    localStorage.setItem('user', JSON.stringify(userRes.data))
-
+    await authStore.login({ email: email.value, password: password.value })
     router.push('/dashboard')
-  } catch (err) {
-    if (err.response?.status === 422) {
-      errors.value = err.response.data.errors || {}
-    } else {
-      error.value = 'Invalid credentials. Please try again.'
-    }
+  } catch {
+    // errors and error are already set in store
   }
 }
 </script>

@@ -2,7 +2,7 @@ import axios from 'axios'
 
 const api = axios.create({
   baseURL: 'http://localhost/api', // Update this if you're using Docker
-  withCredentials: false,
+  //withCredentials: false,
 })
 
 api.interceptors.request.use(config => {

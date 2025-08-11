@@ -1,123 +1,125 @@
 <template>
-  <div class="p-6 max-w-md mx-auto">
-    <h1 class="text-2xl font-bold mb-4">Register</h1>
+  <div class="min-h-screen flex items-center justify-center bg-gray-50 px-4">
+    <div class="max-w-md w-full bg-white rounded-lg shadow p-8">
+      <h2 class="text-2xl font-bold text-gray-900 mb-6 text-center">Create your account</h2>
 
-    <form @submit.prevent="register">
-      <!-- Name -->
-      <div class="mb-4">
-        <label class="block text-sm font-medium mb-1" for="name">Name</label>
-        <input
-          v-model="form.name"
-          id="name"
-          type="text"
-          class="w-full border rounded px-3 py-2"
-          :class="errors.name ? 'border-red-500' : ''"
-        />
-        <p v-if="errors.name" class="text-red-500 text-sm">{{ errors.name[0] }}</p>
-      </div>
+      <form @submit.prevent="handleRegister" class="space-y-4">
+        <!-- Name -->
+        <div>
+          <label for="name" class="block text-sm font-medium text-gray-700">Name</label>
+          <input
+            v-model="name"
+            id="name"
+            type="text"
+            required
+            class="mt-1 block w-full px-3 py-2 border rounded-md shadow-sm placeholder-gray-400
+                   focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+          />
+          <p v-if="errors && errors.name" class="mt-1 text-sm text-red-600">{{ errors.name[0] }}</p>
+        </div>
 
-      <!-- Email -->
-      <div class="mb-4">
-        <label class="block text-sm font-medium mb-1" for="email">Email</label>
-        <input
-          v-model="form.email"
-          id="email"
-          type="email"
-          class="w-full border rounded px-3 py-2"
-          :class="errors.email ? 'border-red-500' : ''"
-        />
-        <p v-if="errors.email" class="text-red-500 text-sm">{{ errors.email[0] }}</p>
-      </div>
+        <!-- Email -->
+        <div>
+          <label for="email" class="block text-sm font-medium text-gray-700">Email address</label>
+          <input
+            v-model="email"
+            id="email"
+            type="email"
+            required
+            class="mt-1 block w-full px-3 py-2 border rounded-md shadow-sm placeholder-gray-400
+                   focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+          />
+          <p v-if="errors && errors.email" class="mt-1 text-sm text-red-600">{{ errors.email[0] }}</p>
+        </div>
 
-      <!-- Password -->
-      <div class="mb-4">
-        <label class="block text-sm font-medium mb-1" for="password">Password</label>
-        <input
-          v-model="form.password"
-          id="password"
-          type="password"
-          class="w-full border rounded px-3 py-2"
-          :class="errors.password ? 'border-red-500' : ''"
-        />
-        <p v-if="errors.password" class="text-red-500 text-sm">{{ errors.password[0] }}</p>
-      </div>
+        <!-- Password -->
+        <div>
+          <label for="password" class="block text-sm font-medium text-gray-700">Password</label>
+          <input
+            v-model="password"
+            id="password"
+            type="password"
+            required
+            class="mt-1 block w-full px-3 py-2 border rounded-md shadow-sm placeholder-gray-400
+                   focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+          />
+          <p v-if="errors && errors.password" class="mt-1 text-sm text-red-600">{{ errors.password[0] }}</p>
+        </div>
 
-      <!-- Confirm Password -->
-      <div class="mb-4">
-        <label class="block text-sm font-medium mb-1" for="password_confirmation">Confirm Password</label>
-        <input
-          v-model="form.password_confirmation"
-          id="password_confirmation"
-          type="password"
-          class="w-full border rounded px-3 py-2"
-        />
-      </div>
+        <!-- Password Confirmation -->
+        <div>
+          <label for="password_confirmation" class="block text-sm font-medium text-gray-700">Confirm Password</label>
+          <input
+            v-model="passwordConfirmation"
+            id="password_confirmation"
+            type="password"
+            required
+            class="mt-1 block w-full px-3 py-2 border rounded-md shadow-sm placeholder-gray-400
+                   focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+          />
+          <p v-if="errors && errors.password_confirmation" class="mt-1 text-sm text-red-600">{{ errors.password_confirmation[0] }}</p>
+        </div>
 
-      <!-- Role -->
-      <div class="mb-4">
-        <label class="block text-sm font-medium mb-1">Role</label>
-        <select
-          v-model="form.role"
-          class="w-full border rounded px-3 py-2"
-          :class="errors.role ? 'border-red-500' : ''"
-        >
-          <option disabled value="">Select a role</option>
-          <option value="freelancer">Freelancer</option>
-          <option value="client">Client</option>
-        </select>
-        <p v-if="errors.role" class="text-red-500 text-sm">{{ errors.role[0] }}</p>
-      </div>
+        <!-- Error -->
+        <p v-if="error" class="text-sm text-red-600 text-center">{{ error }}</p>
 
-      <button
-        type="submit"
-        class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700"
-      >
-        Register
-      </button>
-    </form>
-
-    <p v-if="formMessage" class="mt-4 text-green-600">{{ formMessage }}</p>
+        <!-- Submit -->
+        <div>
+          <button
+            type="submit"
+            class="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm
+                   text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2
+                   focus:ring-offset-2 focus:ring-blue-500"
+          >
+            Register
+          </button>
+        </div>
+      </form>
+    </div>
   </div>
 </template>
 
 <script setup>
-import { ref } from "vue";
-import api from "../api/axios";
-import { useRouter } from "vue-router";
+import { ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
+import { useAuthStore } from '../stores/auth'
 
-const router = useRouter();
+const router = useRouter()
+const authStore = useAuthStore()
 
-const form = ref({
-  name: "",
-  email: "",
-  password: "",
-  password_confirmation: "",
-  role: "",
-});
+const name = ref('')
+const email = ref('')
+const password = ref('')
+const passwordConfirmation = ref('')
 
-const errors = ref({});
-const formMessage = ref("");
+const errors = ref({})
+const error = ref('')
 
-async function register() {
-  errors.value = {};
-  formMessage.value = "";
+watch(() => authStore.errors, (newErrors) => {
+  errors.value = newErrors
+})
+watch(() => authStore.error, (newError) => {
+  error.value = newError
+})
 
-  try {
-    const res = await api.post("/register", form.value);
+async function handleRegister() {
+  error.value = ''
+  errors.value = {}
 
-    // Store token & user in localStorage
-    localStorage.setItem("token", res.data.access_token);
-    localStorage.setItem("user", JSON.stringify(res.data.user));
+  await authStore.register({
+    name: name.value,
+    email: email.value,
+    password: password.value,
+    password_confirmation: passwordConfirmation.value,
+  })
 
-    formMessage.value = "Registration successful!";
-    router.push("/dashboard");
-  } catch (err) {
-    if (err.response?.status === 422) {
-      errors.value = err.response.data.errors;
-    } else {
-      console.error(err);
-      formMessage.value = "Registration failed. Please try again.";
-    }
+  // After calling register, check if any errors exist in the store:
+  if (!authStore.error && Object.keys(authStore.errors).length === 0) {
+    router.push('/dashboard')
+  } else {
+    // Update local error refs to display in your form if you want
+    error.value = authStore.error
+    errors.value = authStore.errors
   }
 }
 </script>

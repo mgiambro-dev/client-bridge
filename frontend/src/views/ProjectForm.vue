@@ -2,7 +2,7 @@
   <div class="p-6 max-w-xl mx-auto">
     <h1 class="text-2xl font-bold mb-4">Create New Project</h1>
 
-    <form @submit.prevent="submit">
+    <form @submit.prevent="handleCreate">
       <div class="mb-4">
         <label class="block text-sm font-medium mb-1" for="name"
           >Project Name</label
@@ -90,12 +90,14 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from "vue";
+import { ref, onMounted, watch } from "vue";
 import api from "../api/axios";
 import { useRouter } from "vue-router";
+import { useProjectsStore } from "../stores/projects";
 
 const router = useRouter();
 const fieldErrors = ref({});
+const projectsStore = useProjectsStore();
 
 fieldErrors.value = {};
 
@@ -109,22 +111,44 @@ const form = ref({
 const clients = ref([]);
 const freelancers = ref([]);
 const message = ref("");
-const error = ref("");
+const errors = ref({})
+const error = ref('')
 
-async function submit() {
-  try {
-    const res = await api.post("/projects", form.value);
-    message.value = "Project created!";
-    router.push("/dashboard");
-  } catch (err) {
-    console.error(err);
+// Keep errors in sync with store
+watch(() => projectsStore.errors, newErrors => {
+  errors.value = newErrors
+})
+watch(() => projectsStore.error, newError => {
+  error.value = newError
+})
 
-    if (err.response && err.response.status === 422) {
-      fieldErrors.value = err.response.data.errors;
-      console.log(fieldErrors.value);
-    } else {
-      error.value = "Failed to create project. Please try again.";
-    }
+// async function submit() {
+//   try {
+//     const res = await api.post("/projects", form.value);
+//     message.value = "Project created!";
+//     router.push("/dashboard");
+//   } catch (err) {
+//     console.error(err);
+
+//     if (err.response && err.response.status === 422) {
+//       fieldErrors.value = err.response.data.errors;
+//       console.log(fieldErrors.value);
+//     } else {
+//       error.value = "Failed to create project. Please try again.";
+//     }
+//   }
+// }
+
+
+async function handleCreate() {
+  error.value = ''
+  errors.value = {}
+
+  await projectsStore.createProject(form.value)
+
+  // If no validation or general errors, redirect
+  if (!projectsStore.error && Object.keys(projectsStore.errors).length === 0) {
+    router.push('/projects')
   }
 }
 
