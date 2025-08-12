@@ -1,5 +1,6 @@
 import { defineStore } from "pinia";
 import api from "../api/axios";
+import { useNotificationStore } from "./notification";
 
 export const useProjectsStore = defineStore("projects", {
   state: () => ({
@@ -39,13 +40,12 @@ export const useProjectsStore = defineStore("projects", {
     async createProject(data) {
       this.errors = {};
       this.error = "";
-
       try {
+        const notification = useNotificationStore();
         const res = await api.post("/projects", data);
-
         // Add new project to state
         this.projects.push(res.data);
-
+        notification.show("Project created successfully!", "success");
         // Reset form object if passed by reference
         if (typeof data === "object") {
           for (let key in data) {
@@ -68,12 +68,15 @@ export const useProjectsStore = defineStore("projects", {
       this.loading = true;
       this.error = "";
       this.errors = {};
+
       try {
+         const notification = useNotificationStore();
         const res = await api.put(`/projects/${id}`, data);
         // Update the project in the list
         const index = this.projects.findIndex((p) => p.id === id);
         if (index !== -1) this.projects[index] = res.data;
         this.currentProject = res.data;
+        notification.show("Project updated!", "success");
       } catch (err) {
         if (err.response?.status === 422) {
           this.errors = err.response.data.errors || {};

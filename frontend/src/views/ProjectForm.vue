@@ -71,7 +71,7 @@
         <label class="block text-sm font-medium mb-1">Status</label>
         <select v-model="form.status" class="w-full border rounded px-3 py-2">
           <option value="draft">Draft</option>
-          <option value="active">Active</option>
+          <option value="in_progress">Active</option>
           <option value="completed">Completed</option>
         </select>
       </div>

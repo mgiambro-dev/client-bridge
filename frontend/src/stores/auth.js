@@ -1,5 +1,6 @@
 import { defineStore } from "pinia";
 import api from "../api/axios";
+import { useNotificationStore } from "./notification";
 
 export const useAuthStore = defineStore("auth", {
   state: () => ({
@@ -49,9 +50,11 @@ export const useAuthStore = defineStore("auth", {
       this.errors = {};
       this.error = "";
       try {
+        const notification = useNotificationStore();
         // Post registration data
         await api.post("/register", data);
 
+        notification.show("Registered successfully!", "success");
         // Optionally, auto-login after register (common pattern)
         await this.login({ email: data.email, password: data.password });
       } catch (err) {
@@ -68,12 +71,14 @@ export const useAuthStore = defineStore("auth", {
       this.error = "";
 
       try {
+        const notification = useNotificationStore();
         const res = await api.put("/profile", data, {
           headers: { Authorization: `Bearer ${this.token}` },
         });
 
         // Update local user state and localStorage
         this.user = res.data;
+        notification.show("Profile Updated!", "success");
         localStorage.setItem("user", JSON.stringify(this.user));
       } catch (err) {
         console.log(err);

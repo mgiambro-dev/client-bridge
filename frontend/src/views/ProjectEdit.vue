@@ -32,7 +32,7 @@
         <label class="block text-sm font-medium mb-1">Status</label>
         <select v-model="form.status" class="w-full border rounded px-3 py-2">
           <option value="draft">Draft</option>
-          <option value="active">Active</option>
+          <option value="in_progress">Active</option>
           <option value="completed">Completed</option>
         </select>
         <p v-if="projectsStore.errors.status" class="text-red-500 text-sm">
@@ -52,36 +52,53 @@
 </template>
 
 <script setup>
-import { reactive, onMounted } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
-import { useProjectsStore } from '../stores/projects'
+import { reactive, onMounted, watch, ref } from "vue";
+import { useRoute, useRouter } from "vue-router";
+import { useProjectsStore } from "../stores/projects";
 
-const route = useRoute()
-const router = useRouter()
-const projectsStore = useProjectsStore()
+const route = useRoute();
+const router = useRouter();
+const projectsStore = useProjectsStore();
+const errors = ref({});
+const error = ref("");
 
 const form = reactive({
-  name: '',
-  description: '',
-  status: 'draft'
-})
+  name: "",
+  description: "",
+  status: "draft",
+});
 
 onMounted(async () => {
-  await projectsStore.fetchProject(route.params.id)
+  await projectsStore.fetchProject(route.params.id);
   if (projectsStore.currentProject) {
-    form.name = projectsStore.currentProject.name
-    form.description = projectsStore.currentProject.description
-    form.status = projectsStore.currentProject.status
+    form.name = projectsStore.currentProject.name;
+    form.description = projectsStore.currentProject.description;
+    form.status = projectsStore.currentProject.status;
   }
-})
+});
+
+// Keep errors in sync with store
+watch(
+  () => projectsStore.errors,
+  (newErrors) => {
+    errors.value = newErrors;
+  }
+);
+watch(
+  () => projectsStore.error,
+  (newError) => {
+    error.value = newError;
+  }
+);
 
 async function handleUpdate() {
-  await projectsStore.updateProject(route.params.id, form)
+  error.value = "";
+  errors.value = {};
+
+  await projectsStore.updateProject(route.params.id, form);
+
   if (!projectsStore.error && Object.keys(projectsStore.errors).length === 0) {
-    alert('Project updated!')
-    router.push(`/projects/${route.params.id}`)
-  } else {
-    alert(projectsStore.error || 'Validation errors occurred.')
+    router.push(`/projects/${route.params.id}`);
   }
 }
 </script>

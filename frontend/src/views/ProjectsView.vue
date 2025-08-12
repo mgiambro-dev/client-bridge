@@ -12,38 +12,41 @@
 
     <div v-if="projectsStore.loading" class="text-gray-500">Loading...</div>
     <div v-else>
-      <table class="min-w-full bg-white shadow rounded-lg">
-        <thead>
-          <tr class="bg-gray-100 text-left">
-            <th class="px-4 py-2">Name</th>
-            <th class="px-4 py-2">Client</th>
-            <th class="px-4 py-2">Status</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr
-            v-for="project in projectsStore.projects"
-            :key="project.id"
-            class="border-t hover:bg-gray-50"
-          >
-            <td class="px-4 py-2">
-              <router-link
-                :to="`/projects/${project.id}`"
-                class="text-blue-600 hover:underline"
-              >
-                {{ project.name }}
-              </router-link>
-            </td>
-            <td class="px-4 py-2">
-              {{ project.client?.name || project.client?.email }}
-            </td>
-            <td class="px-4 py-2 capitalize">{{ project.status }}</td>
-          </tr>
-        </tbody>
-      </table>
+      <div class="max-h-96 overflow-y-auto border rounded-lg shadow">
+        <table class="min-w-full bg-white">
+          <thead>
+            <tr class="bg-gray-100 text-left">
+              <th class="px-4 py-2">Name</th>
+              <th class="px-4 py-2">Client</th>
+              <th class="px-4 py-2">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              v-for="project in projectsStore.projects"
+              :key="project.id"
+              class="border-t hover:bg-gray-50"
+            >
+              <td class="px-4 py-2">
+                <router-link
+                  :to="`/projects/${project.id}`"
+                  class="text-blue-600 hover:underline"
+                >
+                  {{ project.name }}
+                </router-link>
+              </td>
+              <td class="px-4 py-2">
+                {{ project.client?.name || project.client?.email }}
+              </td>
+              <td class="px-4 py-2 capitalize">{{ project.status }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </div>
   </div>
 </template>
+
 
 <script setup>
 import { onMounted } from 'vue'
