@@ -16,7 +16,10 @@ export const useProjectsStore = defineStore("projects", {
       this.error = "";
       try {
         const res = await api.get("/projects");
-        this.projects = res.data;
+         // Sort newest first based on created_at
+        this.projects = res.data.sort(
+          (a, b) => new Date(b.created_at) - new Date(a.created_at)
+        );
       } catch (err) {
         this.error = "Failed to fetch projects.";
       } finally {

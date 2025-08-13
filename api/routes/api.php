@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\ClientController;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Api\FreelancerController;
 use App\Http\Controllers\Api\ProfileController;
+use App\Models\Project;
 
 // Protected routes (token-based auth)
 Route::middleware('auth:sanctum')->group(function () {
@@ -29,11 +30,11 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::delete('/projects/{project}', [ProjectController::class, 'destroy']);
 
     // Invoice routes
-    Route::get('/invoices', [InvoiceController::class, 'index']);
-    Route::post('/invoices', [InvoiceController::class, 'store']);
-    Route::get('/invoices/{invoice}', [InvoiceController::class, 'show']);
-    Route::put('/invoices/{invoice}', [InvoiceController::class, 'update']);
-    Route::delete('/invoices/{invoice}', [InvoiceController::class, 'destroy']);
+    // Route::get('/invoices', [InvoiceController::class, 'index']);
+    // Route::post('/invoices', [InvoiceController::class, 'store']);
+    // Route::get('/invoices/{invoice}', [InvoiceController::class, 'show']);
+    // Route::put('/invoices/{invoice}', [InvoiceController::class, 'update']);
+    // Route::delete('/invoices/{invoice}', [InvoiceController::class, 'destroy']);
 
     // Message routes
     Route::get('/messages', [MessageController::class, 'index']);
@@ -48,8 +49,15 @@ Route::middleware('auth:sanctum')->group(function () {
     // Freelancer routes
     Route::get('/freelancers', [FreelancerController::class, 'index']);
 
+     Route::get('/freelancers/{freelancer}/projects', function ($freelancerId) {
+        return Project::where('freelancer_id', $freelancerId)->get(['id', 'name']);
+    });
+
     // Profile routes
     Route::put('/profile', [ProfileController::class, 'update']);
+
+    // Invoice routes
+    Route::apiResource('invoices', InvoiceController::class);
 });
 
 // Public routes

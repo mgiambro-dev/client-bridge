@@ -21,6 +21,7 @@ function logout() {
       <template v-if="auth.isAuthenticated">
         <router-link to="/dashboard" class="mr-4">Dashboard</router-link>
         <router-link to="/projects" class="mr-4">Projects</router-link>
+        <router-link to="/invoices" class="mr-4">Invoices</router-link>
         <router-link to="/profile" class="mr-4">Profile</router-link>
         <button
           @click="logout"

@@ -29,7 +29,7 @@ const routes = [
   },
   { path: "/projects", name: "Projects", component: ProjectsView },
   { path: "/projects/:id", component: ProjectDetail },
-  { path: '/projects/:id/edit', component: ProjectEdit },
+  { path: "/projects/:id/edit", component: ProjectEdit },
   {
     path: "/forgot-password",
     name: "Forgot Password",
@@ -49,6 +49,21 @@ const routes = [
     path: "/invite-accept",
     name: "Invitee Accept",
     component: InviteAcceptForm,
+  },
+  {
+    path: "/invoices",
+    name: "invoices.index",
+    component: () => import("../views/InvoiceList.vue"),
+  },
+  {
+    path: "/invoices/create",
+    name: "invoices.create",
+    component: () => import("../views/InvoiceForm.vue"),
+  },
+  {
+    path: "/invoices/:id/edit",
+    name: "invoices.edit",
+    component: () => import("../views/InvoiceForm.vue"),
   },
 ];
 

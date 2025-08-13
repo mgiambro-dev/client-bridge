@@ -33,7 +33,7 @@ class InvoiceController extends Controller
 
     public function update(Request $request, Invoice $invoice)
     {
-        $invoice->update($request->only(['status', 'due_date']));
+        $invoice->update($request->only(['status', 'due_date', 'amount']));
         return $invoice;
     }
 

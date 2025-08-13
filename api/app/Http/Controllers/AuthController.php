@@ -8,9 +8,6 @@ use App\Http\Requests\RegisterRequest;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Mail;
-use App\Mail\InviteUserMail;
-use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Support\Facades\Password;
 
 class AuthController extends Controller
