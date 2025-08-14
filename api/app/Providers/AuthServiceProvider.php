@@ -8,9 +8,16 @@ use App\Models\User;
 use App\Policies\UserPolicy;
 use App\Models\Project;
 use App\Policies\ProjectPolicy;
+use App\Models\Invoice;
+use App\Policies\InvoicePolicy;
 
 class AuthServiceProvider extends ServiceProvider
 {
+     protected $policies = [
+        Invoice::class => \App\Policies\InvoicePolicy::class,
+    ];
+
+
     /**
      * Register services.
      */
@@ -26,5 +33,6 @@ class AuthServiceProvider extends ServiceProvider
     {
         Gate::policy(User::class, UserPolicy::class);
         Gate::policy(Project::class, ProjectPolicy::class);
+        Gate::policy(Invoice::class, InvoicePolicy::class);
     }
 }

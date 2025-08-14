@@ -17,44 +17,63 @@ export const useInvoicesStore = defineStore("invoices", {
       this.error = "";
       try {
         const res = await api.get("/invoices");
-        // Sort newest first based on created_at
-        this.invoices = res.data.sort(
-          (a, b) => new Date(b.created_at) - new Date(a.created_at)
-        );
+        this.invoices = Array.isArray(res.data)
+          ? res.data.sort(
+              (a, b) => new Date(b.created_at) - new Date(a.created_at)
+            )
+          : [];
       } catch (err) {
+        console.log(err);
         this.error = "Failed to fetch invoices.";
       } finally {
         this.loading = false;
       }
     },
+
     async fetchInvoice(id) {
       this.loading = true;
       this.error = "";
       try {
         const res = await api.get(`/invoices/${id}`);
         this.currentInvoice = res.data;
+        this.errors = {}; // Clear previous validation errors
       } catch (err) {
         this.error = "Failed to fetch invoice.";
+        this.currentInvoice = null;
       } finally {
         this.loading = false;
       }
     },
 
-    async createInvoice(data) {
-      this.errors = {};
+    async createInvoice(form) {
+      this.loading = true;
       this.error = "";
+      this.errors = {};
       try {
         const notification = useNotificationStore();
-        const res = await api.post("/invoices", data);
 
-        // Add the new invoice to the top of the list
+        // Make sure line_items is sent properly
+        const payload = {
+          ...form,
+          line_items: form.line_items.map((item) => ({
+            quantity: item.quantity,
+            description: item.description,
+            unit_price: item.unit_price,
+          })),
+        };
+
+        const res = await api.post("/invoices", payload);
+
+        // Add new invoice to the top
         this.invoices.unshift(res.data);
         notification.show("Invoice created successfully!", "success");
 
-        // Reset form
-        if (typeof data === "object") {
-          for (let key in data) {
-            if (typeof data[key] === "string") data[key] = "";
+        // Reset form strings and line items
+        for (let key in form) {
+          if (key === "line_items") {
+            form.line_items = [{ description: "", amount: 0 }];
+          } else if (typeof form[key] === "string") {
+            form[key] = "";
           }
         }
 
@@ -65,25 +84,41 @@ export const useInvoicesStore = defineStore("invoices", {
         } else {
           this.error = "Failed to create invoice. Please try again.";
         }
+      } finally {
+        this.loading = false;
       }
     },
-
-    async updateInvoice(id, data) {
+    async updateInvoice(id, form) {
       this.loading = true;
       this.error = "";
       this.errors = {};
       try {
         const notification = useNotificationStore();
-        const res = await api.put(`/invoices/${id}`, data);
+
+        const payload = {
+          ...form,
+          line_items: form.line_items.map((item) => ({
+            quantity: item.quantity,
+            description: item.description,
+            unit_price: item.unit_price,
+          })),
+        };
+
+        const res = await api.put(`/invoices/${id}`, payload);
+
+        // Update invoice in list
         const index = this.invoices.findIndex((i) => i.id === id);
         if (index !== -1) this.invoices[index] = res.data;
         this.currentInvoice = res.data;
+
         notification.show("Invoice updated successfully!", "success");
+
+        return res.data;
       } catch (err) {
         if (err.response?.status === 422) {
           this.errors = err.response.data.errors || {};
         } else {
-          this.error = "Failed to update invoice.";
+          this.error = "Failed to update invoice. Please try again.";
         }
       } finally {
         this.loading = false;
@@ -102,6 +137,11 @@ export const useInvoicesStore = defineStore("invoices", {
       } finally {
         this.loading = false;
       }
+    },
+
+    // Helper for template field errors
+    fieldErrors(field) {
+      return this.errors[field] || [];
     },
   },
 });

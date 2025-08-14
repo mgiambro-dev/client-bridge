@@ -20,7 +20,7 @@ return new class extends Migration {
         // });
 
         Schema::table('users', function (Blueprint $table) {
-            $table->enum('role', ['freelancer', 'client'])->after('password');
+            $table->enum('role', ['admin', 'client', 'freelancer'])->after('password');
             $table->unsignedBigInteger('invited_by')->nullable()->after('role');
         });
         

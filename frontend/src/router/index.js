@@ -61,6 +61,12 @@ const routes = [
     component: () => import("../views/InvoiceForm.vue"),
   },
   {
+    path: "/invoices/:id",
+    name: "invoices.view",
+    component: () => import("../views/InvoiceForm.vue"),
+    props: (route) => ({ view: true }), // optional
+  },
+  {
     path: "/invoices/:id/edit",
     name: "invoices.edit",
     component: () => import("../views/InvoiceForm.vue"),
