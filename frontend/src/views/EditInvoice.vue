@@ -1,0 +1,60 @@
+<template>
+  <div class="max-w-2xl mx-auto p-6">
+    <h1 class="text-xl font-bold mb-4">Edit Invoice</h1>
+
+    <!-- Loading / Not found -->
+    <div v-if="invoicesStore.loading" class="text-gray-500">Loading invoice...</div>
+    <div v-else-if="invoicesStore.error" class="text-red-600">{{ invoicesStore.error }}</div>
+    <div v-else-if="!invoice">
+      <p class="text-gray-500">Invoice not found.</p>
+    </div>
+
+    <!-- Invoice Form -->
+    <InvoiceForm
+      v-else
+      :projects="projects"
+      :freelancers="freelancers"
+      :clients="clients"
+      :invoice="invoice"
+      mode="edit"
+      @update-invoice="handleUpdate"
+    />
+  </div>
+</template>
+
+<script setup>
+import { ref, computed, onMounted } from "vue";
+import { useRoute } from "vue-router";
+import InvoiceForm from "../components/InvoiceForm.vue";
+import { useInvoicesStore } from "../stores/invoices";
+import { useProjectsStore } from "../stores/projects";
+import api from "../api/axios";
+
+const route = useRoute();
+const invoicesStore = useInvoicesStore();
+const projectsStore = useProjectsStore();
+
+const invoice = computed(() => invoicesStore.currentInvoice);
+const projects = computed(() => projectsStore.projects);
+
+const freelancers = ref([]);
+const clients = ref([]);
+
+onMounted(async () => {
+  await invoicesStore.fetchInvoice(route.params.id);
+  await projectsStore.fetchProjects();
+
+  // Fetch freelancers and clients
+  const [freelancersRes, clientsRes] = await Promise.all([
+    api.get("/freelancers"),
+    api.get("/clients"),
+  ]);
+
+  freelancers.value = freelancersRes.data;
+  clients.value = clientsRes.data;
+});
+
+function handleUpdate(data) {
+  invoicesStore.updateInvoice(route.params.id, data);
+}
+</script>

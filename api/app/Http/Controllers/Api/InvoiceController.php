@@ -72,7 +72,9 @@ class InvoiceController extends Controller
     public function show(Invoice $invoice)
     {
         $this->authorize('view', $invoice);
-        return response()->json($invoice->load(['project', 'client', 'freelancer']));
+        $invoice->load(['project', 'client', 'freelancer', 'lineItems']); // relation name
+
+        return response()->json($invoice);
     }
 
     public function update(Request $request, Invoice $invoice)

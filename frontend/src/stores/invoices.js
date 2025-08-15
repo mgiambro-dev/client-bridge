@@ -23,7 +23,7 @@ export const useInvoicesStore = defineStore("invoices", {
             )
           : [];
       } catch (err) {
-        console.log(err);
+        //  console.log(err);
         this.error = "Failed to fetch invoices.";
       } finally {
         this.loading = false;
@@ -31,12 +31,16 @@ export const useInvoicesStore = defineStore("invoices", {
     },
 
     async fetchInvoice(id) {
+      if (this.currentInvoice?.id === id) {
+        return; // already loaded
+      }
+
       this.loading = true;
       this.error = "";
       try {
         const res = await api.get(`/invoices/${id}`);
         this.currentInvoice = res.data;
-        this.errors = {}; // Clear previous validation errors
+        this.errors = {};
       } catch (err) {
         this.error = "Failed to fetch invoice.";
         this.currentInvoice = null;
@@ -92,9 +96,10 @@ export const useInvoicesStore = defineStore("invoices", {
       this.loading = true;
       this.error = "";
       this.errors = {};
+
       try {
         const notification = useNotificationStore();
-
+console.log(form);
         const payload = {
           ...form,
           line_items: form.line_items.map((item) => ({
@@ -103,7 +108,7 @@ export const useInvoicesStore = defineStore("invoices", {
             unit_price: item.unit_price,
           })),
         };
-
+        console.log(payload);
         const res = await api.put(`/invoices/${id}`, payload);
 
         // Update invoice in list
