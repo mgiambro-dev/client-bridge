@@ -3,11 +3,13 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
+use App\Http\Requests\InvoiceRequest;
 use App\Models\Invoice;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use App\Models\Project;
+use App\Models\User;
 
 class InvoiceController extends Controller
 {
@@ -16,15 +18,7 @@ class InvoiceController extends Controller
     public function index()
     {
         $invoices = Invoice::with(['project', 'client', 'freelancer'])
-            ->when(
-                Auth::check() && Auth::user()->role === 'client',
-                fn($q) => $q->where('client_id', Auth::id())
-            )
-            ->when(
-                Auth::check() && Auth::user()->role === 'freelancer',
-                fn($q) => $q->where('freelancer_id', Auth::id())
-            )
-            // Admin sees all, so no filter
+            ->visibleTo(Auth::user())
             ->orderBy('created_at', 'desc')
             ->get();
 
@@ -32,25 +26,29 @@ class InvoiceController extends Controller
     }
 
 
-    public function store(Request $request)
+    public function store(InvoiceRequest $request)
     {
-        $validated = $request->validate([
-            'project_id' => 'required|exists:projects,id',
-            'freelancer_id' => 'required|exists:users,id',
-            'client_id' => 'required|exists:users,id',
-            'due_date' => 'required|date',
-            'status' => 'in:unpaid,paid,overdue',
-            'line_items' => 'required|array|min:1',
-            'line_items.*.description' => 'required|string',
-            'line_items.*.quantity' => 'required|integer|min:1',
-            'line_items.*.unit_price' => 'required|numeric|min:0',
-        ]);
+        $validated = $request->validated();
 
         return DB::transaction(function () use ($validated) {
-            // Calculate total from line items
-            $total = collect($validated['line_items'])->sum(function ($item) {
-                return $item['quantity'] * $item['unit_price'];
-            });
+            $project = Project::findOrFail($validated['project_id']);
+            $this->authorize('create', [Invoice::class, $project]);
+
+            $user = Auth::user();
+
+            if ($user->role === 'client') {
+                $validated['client_id'] = $user->id;
+                $validated['freelancer_id'] = $project->freelancer_id;
+            }
+
+            if ($user->role === 'freelancer') {
+                $validated['freelancer_id'] = $user->id;
+                $validated['client_id'] = $project->client_id;
+            }
+
+            $total = collect($validated['line_items'])->sum(
+                fn($item) => $item['quantity'] * $item['unit_price']
+            );
 
             $invoice = Invoice::create([
                 'project_id' => $validated['project_id'],
@@ -72,29 +70,53 @@ class InvoiceController extends Controller
     public function show(Invoice $invoice)
     {
         $this->authorize('view', $invoice);
+
         $invoice->load(['project', 'client', 'freelancer', 'lineItems']); // relation name
 
         return response()->json($invoice);
     }
 
-    public function update(Request $request, Invoice $invoice)
+    public function update(InvoiceRequest $request, Invoice $invoice)
     {
         $this->authorize('update', $invoice);
 
-        $data = $request->validate([
-            'due_date' => 'sometimes|date',
-            'amount' => 'sometimes|numeric|min:0',
-            'status' => 'sometimes|in:unpaid,paid,overdue'
-        ]);
+        $data = $request->validated();
+        $user = Auth::user();
+
+        if ($user->role === 'client') {
+            unset($data['freelancer_id']);
+            $data['client_id'] = $user->id;
+        }
+
+        if ($user->role === 'freelancer') {
+            unset($data['client_id']);
+            $data['freelancer_id'] = $user->id;
+        }
+
+        // recalc total if line_items present
+        if (isset($data['line_items'])) {
+            $total = collect($data['line_items'])->sum(
+                fn($item) => $item['quantity'] * $item['unit_price']
+            );
+            $data['amount'] = $total;
+
+            $invoice->lineItems()->delete();
+            foreach ($data['line_items'] as $item) {
+                $invoice->lineItems()->create($item);
+            }
+            unset($data['line_items']);
+        }
 
         $invoice->update($data);
 
-        return response()->json($invoice);
+        return response()->json($invoice->load('lineItems'));
     }
+
 
     public function destroy(Invoice $invoice)
     {
         $this->authorize('delete', $invoice);
+
         $invoice->delete();
 
         return response()->json(null, 204);

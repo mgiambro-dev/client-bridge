@@ -4,7 +4,7 @@ namespace App\Policies;
 
 use App\Models\Invoice;
 use App\Models\User;
-use Illuminate\Auth\Access\Response;
+use App\Models\Project;
 
 class InvoicePolicy
 {
@@ -13,7 +13,7 @@ class InvoicePolicy
      */
     public function viewAny(User $user): bool
     {
-        return false;
+        return true;
     }
 
     /**
@@ -21,19 +21,19 @@ class InvoicePolicy
      */
     public function view(User $user, Invoice $invoice)
     {
-        if ($user->role === 'admin') {
-            return true;
-        }
-
-        return $user->id === $invoice->client_id || $user->id === $invoice->freelancer_id;
+        return $user->role === 'admin'
+            || $invoice->client_id === $user->id
+            || $invoice->freelancer_id === $user->id;
     }
 
     /**
      * Determine whether the user can create models.
      */
-    public function create(User $user): bool
+    public function create(User $user, Project $project)
     {
-        return false;
+        return $user->role === 'admin'
+            || ($user->role === 'client' && $project->client_id === $user->id)
+            || ($user->role === 'freelancer' && $project->freelancer_id === $user->id);
     }
 
     /**
@@ -41,7 +41,9 @@ class InvoicePolicy
      */
     public function update(User $user, Invoice $invoice)
     {
-        return $this->view($user, $invoice);
+        return $user->role === 'admin'
+            || $invoice->client_id === $user->id
+            || $invoice->freelancer_id === $user->id;
     }
 
     /**
@@ -49,7 +51,9 @@ class InvoicePolicy
      */
     public function delete(User $user, Invoice $invoice)
     {
-        return $user->role === 'admin';
+        return $user->role === 'admin'
+            || $invoice->client_id === $user->id
+            || $invoice->freelancer_id === $user->id;
     }
 
     /**

@@ -38,4 +38,12 @@ class Invoice extends Model
     {
         return $this->hasMany(InvoiceLineItem::class);
     }
+
+    public function scopeVisibleTo($query, User $user)
+    {
+        if ($user->role === 'admin') return $query;
+
+        return $query->where('client_id', $user->id)
+            ->orWhere('freelancer_id', $user->id);
+    }
 }
