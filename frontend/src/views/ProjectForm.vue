@@ -90,91 +90,71 @@
 </template>
 
 <script setup>
-import { ref, onMounted, watch } from "vue";
+import { ref, onMounted } from "vue";
 import api from "../api/axios";
 import { useRouter } from "vue-router";
 import { useProjectsStore } from "../stores/projects";
-import { useAuthStore } from "../stores/auth"
+import { useAuthStore } from "../stores/auth";
 
 const router = useRouter();
-const fieldErrors = ref({});
 const projectsStore = useProjectsStore();
 const authStore = useAuthStore();
-
-fieldErrors.value = {};
 
 const form = ref({
   name: "",
   description: "",
   status: "draft",
   client_id: null,
+  freelancer_id: null,
 });
 
 const clients = ref([]);
 const freelancers = ref([]);
-const message = ref("");
-const errors = ref({})
-const error = ref('')
-
-// Keep errors in sync with store
-watch(() => projectsStore.errors, newErrors => {
-  errors.value = newErrors
-})
-watch(() => projectsStore.error, newError => {
-  error.value = newError
-})
 
 async function handleCreate() {
-  error.value = ''
-  errors.value = {}
+  await projectsStore.createProject(form.value);
 
-  await projectsStore.createProject(form.value)
-
-  // If no validation or general errors, redirect
+  // Redirect if successful (no errors)
   if (!projectsStore.error && Object.keys(projectsStore.errors).length === 0) {
-    router.push('/projects')
+    router.push("/projects");
   }
 }
 
 onMounted(async () => {
   try {
-    const requests = []
+    const requests = [];
 
-    // Only fetch what we actually need
     if (authStore.user?.role !== "client") {
-      requests.push(api.get("/clients"))
+      requests.push(api.get("/clients"));
     } else {
-      clients.value = [authStore.user] // current client
+      clients.value = [authStore.user];
     }
 
     if (authStore.user?.role !== "freelancer") {
-      requests.push(api.get("/freelancers"))
+      requests.push(api.get("/freelancers"));
     } else {
-      freelancers.value = [authStore.user] // current freelancer
+      freelancers.value = [authStore.user];
     }
 
-    const results = await Promise.all(requests)
-
-    // Assign API responses in order based on which requests ran
-    let resIndex = 0
+    const results = await Promise.all(requests);
+    let resIndex = 0;
     if (authStore.user?.role !== "client") {
-      clients.value = results[resIndex++].data
+      clients.value = results[resIndex++].data;
     }
     if (authStore.user?.role !== "freelancer") {
-      freelancers.value = results[resIndex]?.data || []
+      freelancers.value = results[resIndex]?.data || [];
     }
-
   } catch (err) {
-    console.error("Failed to load clients/freelancers", err)
+    console.error("Failed to load clients/freelancers", err);
   }
 
-  // Pre-fill IDs based on logged-in role
+  // Pre-fill IDs
   if (authStore.user?.role === "freelancer") {
-    form.value.freelancer_id = authStore.user.id
+    form.value.freelancer_id = authStore.user.id;
   }
   if (authStore.user?.role === "client") {
-    form.value.client_id = authStore.user.id
+    form.value.client_id = authStore.user.id;
   }
-})
-
+});
 </script>
+

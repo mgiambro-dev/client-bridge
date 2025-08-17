@@ -3,31 +3,35 @@
     <h1 class="text-xl font-bold mb-4">Create Invoice</h1>
 
     <InvoiceForm
-      :mode="'create'"
+      mode="create"
       :invoice="invoice"
       :projects="projects"
       :freelancers="freelancers"
       :clients="clients"
-      @create-invoice="handleCreate"
+      :errors="invoicesStore.errors"
+      :error="invoicesStore.error"
+      :user-role="invoicesStore.authUser?.role || ''"
+      @submit="handleCreate"
     />
   </div>
 </template>
 
 <script setup>
 import { ref, onMounted } from "vue";
+import { useRouter } from "vue-router";
 import InvoiceForm from "../components/InvoiceForm.vue";
 import { useInvoicesStore } from "../stores/invoices";
 import api from "../api/axios";
 
+const router = useRouter();
 const invoicesStore = useInvoicesStore();
 
-const invoice = ref({}); // empty invoice for create mode
+const invoice = ref(null);
 const projects = ref([]);
 const freelancers = ref([]);
 const clients = ref([]);
 
 onMounted(async () => {
-  // Fetch projects, freelancers, clients in parallel
   const [projectsRes, freelancersRes, clientsRes] = await Promise.all([
     api.get("/projects"),
     api.get("/freelancers"),
@@ -39,7 +43,12 @@ onMounted(async () => {
   clients.value = clientsRes.data;
 });
 
-function handleCreate(data) {
-  invoicesStore.createInvoice(data);
+async function handleCreate(data) {
+  await invoicesStore.createInvoice(data);
+
+  // ✅ Only navigate if no errors
+  if (!invoicesStore.error && Object.keys(invoicesStore.errors).length === 0) {
+    router.push("/invoices");
+  }
 }
 </script>

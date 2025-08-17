@@ -99,7 +99,7 @@ export const useInvoicesStore = defineStore("invoices", {
 
       try {
         const notification = useNotificationStore();
-console.log(form);
+
         const payload = {
           ...form,
           line_items: form.line_items.map((item) => ({

@@ -84,7 +84,6 @@ export const useAuthStore = defineStore("auth", {
         notification.show("Profile Updated!", "success");
         localStorage.setItem("user", JSON.stringify(this.user));
       } catch (err) {
-        console.log(err);
         if (err.response?.status === 422) {
           this.errors = err.response.data.errors || {};
         } else {
