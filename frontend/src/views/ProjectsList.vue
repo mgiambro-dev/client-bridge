@@ -39,7 +39,7 @@
               <td class="px-4 py-2">
                 {{ project.client?.name || project.client?.email }}
               </td>
-              <td class="px-4 py-2 capitalize">{{ project.status }}</td>
+              <td class="px-4 py-2 capitalize">{{ statusLabels[project.status] }}</td>
               <td class="p-2 border space-x-2">
                 <!-- View: everyone -->
                 <router-link
@@ -82,6 +82,12 @@ import { useAuthStore } from "../stores/auth";
 
 const projectsStore = useProjectsStore();
 const auth = useAuthStore();
+
+const statusLabels = {
+  draft: "Draft",
+  in_progress: "Active",
+  completed: "Completed",
+};
 
 onMounted(() => {
   projectsStore.fetchProjects();

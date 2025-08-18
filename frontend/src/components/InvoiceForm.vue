@@ -336,8 +336,9 @@ async function handleSubmit() {
     } else {
       await api.post("/invoices", form);
     }
-    router.push({ name: "invoices.list" });
+    router.push({ name: "invoices.index" });
   } catch (err) {
+    console.log(err);
     error.value = err.response?.data?.message || "Failed to save invoice";
   }
 }

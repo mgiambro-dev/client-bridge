@@ -55,7 +55,7 @@ export const useInvoicesStore = defineStore("invoices", {
       this.errors = {};
       try {
         const notification = useNotificationStore();
-console.log(form);
+
         // Make sure line_items is sent properly
         const payload = {
           ...form,
@@ -65,7 +65,7 @@ console.log(form);
             unit_price: item.unit_price,
           })),
         };
-console.log(payload);
+
         const res = await api.post("/invoices", payload);
 
         // Add new invoice to the top

@@ -26,6 +26,7 @@ class ProjectRequest extends FormRequest
         return [
             'name' => 'required|string',
             'description' => 'nullable|string',
+            'status' => 'nullable|string',
             'client_id' => 'required|exists:users,id',
             'freelancer_id' => $user->role === 'client'
                 ? 'nullable|exists:users,id'

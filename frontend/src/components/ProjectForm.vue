@@ -55,6 +55,23 @@
         </p>
       </div>
 
+      <!-- Status -->
+      <div class="mb-4">
+        <label class="block text-sm font-medium mb-1">Status</label>
+        <select
+          v-model="form.status"
+          :disabled="isView || !canEditStatus"
+          class="w-full border rounded px-3 py-2"
+        >
+          <option value="draft">Draft</option>
+          <option value="in_progress">Active</option>
+          <option value="completed">Completed</option>
+        </select>
+        <p v-if="fieldErrors?.status" class="text-red-600 text-sm mt-1">
+          {{ fieldErrors.status[0] }}
+        </p>
+      </div>
+
       <!-- Description -->
       <div class="mb-4">
         <label class="block text-sm font-medium mb-1">Description</label>
@@ -106,6 +123,7 @@ const form = reactive({
   client_id: "",
   freelancer_id: "",
   description: "",
+  status: "draft", // default
 });
 
 // Auto-select logged-in client if user is a client
@@ -121,6 +139,7 @@ watch(
     form.name = proj.name;
     form.client_id = proj.client_id;
     form.freelancer_id = proj.freelancer_id;
+    form.status = proj.status;
     form.description = proj.description;
   },
   { immediate: true }
@@ -130,15 +149,38 @@ watch(
 const canEditName = computed(() => {
   if (userRole.value === "admin") return true;
   if (userRole.value === "client" && !isEdit.value) return true; // allow clients in create mode
-  if (userRole.value === "client" && props.project?.client_id === authStore.user?.id) return true; // edit own project
+  if (
+    userRole.value === "client" &&
+    props.project?.client_id === authStore.user?.id
+  )
+    return true; // edit own project
   return false;
 });
 
 const canEditDescription = computed(() => {
   if (userRole.value === "admin") return true;
   if (userRole.value === "client" && !isEdit.value) return true; // create mode
-  if (userRole.value === "client" && props.project?.client_id === authStore.user?.id) return true;
-  if (userRole.value === "freelancer" && props.project?.freelancer_id === authStore.user?.id) return true;
+  if (
+    userRole.value === "client" &&
+    props.project?.client_id === authStore.user?.id
+  )
+    return true;
+  if (
+    userRole.value === "freelancer" &&
+    props.project?.freelancer_id === authStore.user?.id
+  )
+    return true;
+  return false;
+});
+
+const canEditStatus = computed(() => {
+  if (userRole.value === "admin") return true;
+  if (userRole.value === "client" && !isEdit.value) return true; // allow clients in create mode
+  if (
+    userRole.value === "client" &&
+    props.project?.client_id === authStore.user?.id
+  )
+    return true; // edit own project
   return false;
 });
 

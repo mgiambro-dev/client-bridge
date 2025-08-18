@@ -24,7 +24,7 @@ import { useInvoicesStore } from "../stores/invoices";
 import { useAuthStore } from "../stores/auth";
 import api from "../api/axios";
 
-const router = useRouter();
+//const router = useRouter();
 const invoicesStore = useInvoicesStore();
 const authStore = useAuthStore();
 
