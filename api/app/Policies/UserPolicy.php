@@ -12,7 +12,23 @@ class UserPolicy
      */
     public function viewAny(User $user): bool
     {
-          return $user->role === 'freelancer' || $user->role === 'admin';
+        return in_array($user->role, ['admin', 'client', 'freelancer']);
+    }
+
+    /**
+     * Determine whether the user can view clients.
+     */
+    public function viewClients(User $user)
+    {
+        return $user->role === 'admin' || $user->role === 'client';
+    }
+
+    /**
+     * Determine whether the user can view freelancers.
+     */
+    public function viewFreelancers(User $user)
+    {
+        return $user->role === 'admin';
     }
 
     /**

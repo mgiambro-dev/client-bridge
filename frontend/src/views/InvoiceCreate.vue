@@ -10,8 +10,8 @@
       :clients="clients"
       :errors="invoicesStore.errors"
       :error="invoicesStore.error"
-      :user-role="invoicesStore.authUser?.role || ''"
-      @submit="handleCreate"
+      :user-role="authUserRole"
+      @submit="invoicesStore.handleSubmit"
     />
   </div>
 </template>
@@ -21,34 +21,48 @@ import { ref, onMounted } from "vue";
 import { useRouter } from "vue-router";
 import InvoiceForm from "../components/InvoiceForm.vue";
 import { useInvoicesStore } from "../stores/invoices";
+import { useAuthStore } from "../stores/auth";
 import api from "../api/axios";
 
 const router = useRouter();
 const invoicesStore = useInvoicesStore();
+const authStore = useAuthStore();
 
 const invoice = ref(null);
 const projects = ref([]);
 const freelancers = ref([]);
 const clients = ref([]);
+const authUserRole = ref(authStore.user?.role || "");
 
 onMounted(async () => {
-  const [projectsRes, freelancersRes, clientsRes] = await Promise.all([
-    api.get("/projects"),
-    api.get("/freelancers"),
-    api.get("/clients"),
-  ]);
+  try {
+    const user = authStore.user;
 
-  projects.value = projectsRes.data;
-  freelancers.value = freelancersRes.data;
-  clients.value = clientsRes.data;
-});
+    // Projects
+    if (user.role === "admin") {
+      const projectsRes = await api.get("/projects");
+      projects.value = projectsRes.data;
+    } else if (user.role === "client") {
+      const projectsRes = await api.get(`/projects/client/${user.id}`);
+      projects.value = projectsRes.data;
+    }
 
-async function handleCreate(data) {
-  await invoicesStore.createInvoice(data);
+    // Clients
+    if (user.role === "admin") {
+      const clientsRes = await api.get("/clients");
+      clients.value = clientsRes.data;
+    } else if (user.role === "client") {
+      clients.value = [user];
+    }
 
-  // ✅ Only navigate if no errors
-  if (!invoicesStore.error && Object.keys(invoicesStore.errors).length === 0) {
-    router.push("/invoices");
+    // Freelancers
+    if (user.role === "admin") {
+      const freelancersRes = await api.get("/freelancers");
+      freelancers.value = freelancersRes.data;
+    }
+    // Clients do not fetch freelancers
+  } catch (err) {
+    console.error("Failed to load projects/clients/freelancers", err);
   }
-}
+});
 </script>

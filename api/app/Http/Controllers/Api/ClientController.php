@@ -5,18 +5,24 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
+use Illuminate\Support\Facades\Auth;
 
 class ClientController extends Controller
 {
     use AuthorizesRequests;
-    
+
     public function index()
     {
-        $this->authorize('viewAny', User::class);
+        $this->authorize('viewClients', User::class);
 
-        $clients = User::where('role', 'client')
-            ->select('id', 'name', 'email')
-            ->get();
+        $user = Auth::user();
+
+        if ($user->role === 'admin') {
+            $clients = User::where('role', 'client')->select('id', 'name', 'email')->get();
+        } else {
+            // client sees only themselves
+            $clients = collect([$user]);
+        }
 
         return response()->json($clients);
     }

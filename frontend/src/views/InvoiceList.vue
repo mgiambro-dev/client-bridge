@@ -1,5 +1,5 @@
 <template>
-  <div class="max-w-4xl mx-auto p-6">
+  <div class="p-6">
     <div class="flex justify-between items-center mb-6">
       <h1 class="text-xl font-bold">Invoices</h1>
 
@@ -124,15 +124,13 @@ onMounted(() => {
 const role = computed(() => auth.user?.role || null);
 const userId = computed(() => auth.user?.id || null);
 
-const canCreate = computed(() => role.value === "admin" || role.value === "freelancer");
+const canCreate = computed(() => role.value === "admin" || role.value === "client");
 const canDelete = computed(() => role.value === "admin");
 
 // Edit allowed for admin, or freelancer who owns the invoice
-function canEdit(invoice) {
+function canEdit(project) {
   if (role.value === "admin") return true;
-  if (role.value === "freelancer") {
-    return invoice.freelancer_id === userId.value;
-  }
+  if (role.value === "client" && project.client_id === userId.value) return true;
   return false;
 }
 

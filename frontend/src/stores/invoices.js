@@ -55,7 +55,7 @@ export const useInvoicesStore = defineStore("invoices", {
       this.errors = {};
       try {
         const notification = useNotificationStore();
-
+console.log(form);
         // Make sure line_items is sent properly
         const payload = {
           ...form,
@@ -65,7 +65,7 @@ export const useInvoicesStore = defineStore("invoices", {
             unit_price: item.unit_price,
           })),
         };
-
+console.log(payload);
         const res = await api.post("/invoices", payload);
 
         // Add new invoice to the top
@@ -144,6 +144,16 @@ export const useInvoicesStore = defineStore("invoices", {
       }
     },
 
+    async payInvoice(invoiceId) {
+      try {
+        const stripe = Stripe(import.meta.env.VITE_STRIPE_KEY);
+        const { data } = await api.post(`/invoices/${invoiceId}/pay`);
+        await stripe.redirectToCheckout({ sessionId: data.id });
+      } catch (err) {
+        this.error = err.response?.data?.message || "Payment failed";
+      }
+    },
+    
     // Helper for template field errors
     fieldErrors(field) {
       return this.errors[field] || [];

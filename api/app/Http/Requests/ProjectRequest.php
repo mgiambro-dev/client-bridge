@@ -21,11 +21,15 @@ class ProjectRequest extends FormRequest
      */
     public function rules(): array
     {
+        $user = $this->user(); // currently authenticated user
+
         return [
             'name' => 'required|string',
             'description' => 'nullable|string',
             'client_id' => 'required|exists:users,id',
-            'freelancer_id' => 'required|exists:users,id',
+            'freelancer_id' => $user->role === 'client'
+                ? 'nullable|exists:users,id'
+                : 'required|exists:users,id',
         ];
     }
 }

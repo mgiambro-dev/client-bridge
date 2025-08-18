@@ -13,6 +13,8 @@ use Illuminate\Http\Request;
 use App\Http\Controllers\Api\FreelancerController;
 use App\Http\Controllers\Api\ProfileController;
 use App\Models\Project;
+use App\Http\Controllers\Api\InvoicePaymentController;
+use App\Http\Controllers\Api\StripeWebhookController;
 
 // Protected routes (token-based auth)
 Route::middleware('auth:sanctum')->group(function () {
@@ -28,6 +30,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/projects/{project}', [ProjectController::class, 'show']);
     Route::put('/projects/{project}', [ProjectController::class, 'update']);
     Route::delete('/projects/{project}', [ProjectController::class, 'destroy']);
+    Route::get('/projects/client/{client}', [ProjectController::class, 'projectsByClient']); // new
 
     // Invoice routes
     // Route::get('/invoices', [InvoiceController::class, 'index']);
@@ -58,6 +61,10 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Invoice routes
     Route::apiResource('invoices', InvoiceController::class);
+
+    // Payment Routes
+    Route::post('/invoices/{invoice}/pay', [InvoicePaymentController::class, 'pay']);
+    Route::post('/stripe/webhook', [StripeWebhookController::class, 'handle']);
 });
 
 // Public routes

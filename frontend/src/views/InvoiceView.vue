@@ -1,10 +1,14 @@
 <template>
   <div class="max-w-4xl mx-auto p-6">
     <!-- Loading -->
-    <div v-if="invoicesStore.loading" class="text-gray-500">Loading invoice...</div>
+    <div v-if="invoicesStore.loading" class="text-gray-500">
+      Loading invoice...
+    </div>
 
     <!-- Error -->
-    <div v-else-if="invoicesStore.error" class="text-red-600">{{ invoicesStore.error }}</div>
+    <div v-else-if="invoicesStore.error" class="text-red-600">
+      {{ invoicesStore.error }}
+    </div>
 
     <!-- Not found -->
     <div v-else-if="!invoice">
@@ -14,6 +18,20 @@
     <!-- Invoice Form -->
     <div v-else>
       <h1 class="text-xl font-bold mb-4">View Invoice #{{ invoice.id }}</h1>
+
+      <!-- Pay Button -->
+      <div
+        v-if="invoice.status === 'unpaid' && userRole === 'client'"
+        class="mt-6"
+      >
+        <button
+          @click="handlePay"
+          class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
+        >
+          Pay with Card
+        </button>
+      </div>
+
       <InvoiceForm
         :invoice="invoice"
         :projects="projects"
@@ -26,36 +44,53 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from "vue";
+import { ref, computed, onMounted } from "vue";
 import { useRoute } from "vue-router";
 import { useInvoicesStore } from "../stores/invoices";
+import { useAuthStore } from "../stores/auth";
 import InvoiceForm from "../components/InvoiceForm.vue";
 import api from "../api/axios";
 
 const route = useRoute();
 const invoicesStore = useInvoicesStore();
+const authStore = useAuthStore();
 
 const invoice = computed(() => invoicesStore.currentInvoice);
+const userRole = computed(() => authStore.user?.role || "");
 
-// These hold the fetched arrays
+// Arrays for dropdowns
 const projects = ref([]);
 const freelancers = ref([]);
 const clients = ref([]);
 
+// Fetch invoice and dropdown data
 onMounted(async () => {
   await invoicesStore.fetchInvoice(route.params.id);
 
   try {
-    const [projectsRes, freelancersRes, clientsRes] = await Promise.all([
-      api.get("/projects"),
-      api.get("/freelancers"),
-      api.get("/clients"),
-    ]);
-    projects.value = projectsRes.data;
-    freelancers.value = freelancersRes.data;
-    clients.value = clientsRes.data;
+    const requests = [api.get("/projects")];
+
+    // Only fetch freelancers if user is admin
+    if (userRole.value === "admin") {
+      requests.push(api.get("/freelancers"));
+      requests.push(api.get("/clients"));
+    }
+
+    const [projectsRes, freelancersRes, clientsRes] = await Promise.all(
+      requests.map(p => p.catch(err => ({ data: [] }))) // prevent one failure from breaking all
+    );
+
+    projects.value = projectsRes.data || [];
+    freelancers.value = freelancersRes?.data || [];
+    clients.value = clientsRes?.data || [];
   } catch (err) {
     console.error("Failed to fetch projects/freelancers/clients", err);
   }
 });
+
+// Placeholder for Pay button action
+function handlePay() {
+  console.log("Handle payment for invoice", invoice.value?.id);
+  // Add actual payment logic here
+}
 </script>

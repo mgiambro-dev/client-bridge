@@ -21,9 +21,11 @@ onMounted(async () => {
     } else {
       clients.value = [authStore.user];
     }
-    if (authStore.user?.role !== "freelancer") {
+
+    // Only admins fetch freelancers
+    if (authStore.user?.role === "admin") {
       requests.push(api.get("/freelancers"));
-    } else {
+    } else if (authStore.user?.role === "freelancer") {
       freelancers.value = [authStore.user];
     }
 
@@ -53,7 +55,7 @@ async function handleCreate(data) {
     mode="create"
     :clients="clients"
     :freelancers="freelancers"
-    :field-errors="projectsStore.errors"   
+    :field-errors="projectsStore.errors"
     @create-project="handleCreate"
   />
 </template>

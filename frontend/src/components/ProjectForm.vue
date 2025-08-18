@@ -24,7 +24,7 @@
         <label class="block text-sm font-medium mb-1">Client</label>
         <select
           v-model="form.client_id"
-          :disabled="isView || userRole !== 'admin'"
+          :disabled="isView || userRole === 'client'"
           class="w-full border rounded px-3 py-2"
         >
           <option disabled value="">Select a client</option>
@@ -38,11 +38,11 @@
       </div>
 
       <!-- Freelancer -->
-      <div class="mb-4">
+      <div v-if="userRole === 'admin'" class="mb-4">
         <label class="block text-sm font-medium mb-1">Freelancer</label>
         <select
           v-model="form.freelancer_id"
-          :disabled="isView || userRole !== 'admin'"
+          :disabled="isView"
           class="w-full border rounded px-3 py-2"
         >
           <option disabled value="">Select a freelancer</option>
@@ -92,7 +92,7 @@ const props = defineProps({
   project: { type: Object, default: null },
   clients: { type: Array, default: () => [] },
   freelancers: { type: Array, default: () => [] },
-  fieldErrors: { type: Object, default: () => ({}) }, // 👈 accept errors
+  fieldErrors: { type: Object, default: () => ({}) },
 });
 
 const emit = defineEmits(["create-project", "update-project"]);
@@ -108,6 +108,12 @@ const form = reactive({
   description: "",
 });
 
+// Auto-select logged-in client if user is a client
+if (userRole.value === "client" && !isEdit.value) {
+  form.client_id = authStore.user?.id || "";
+}
+
+// Watch for project updates (edit/view mode)
 watch(
   () => props.project,
   (proj) => {
@@ -120,24 +126,30 @@ watch(
   { immediate: true }
 );
 
-// Role-based permissions
-const canEditName = computed(
-  () =>
-    userRole.value === "admin" ||
-    (userRole.value === "client" &&
-      props.project?.client_id === authStore.user?.id)
-);
-const canEditDescription = computed(
-  () =>
-    userRole.value === "admin" ||
-    (userRole.value === "client" &&
-      props.project?.client_id === authStore.user?.id) ||
-    (userRole.value === "freelancer" &&
-      props.project?.freelancer_id === authStore.user?.id)
-);
+// Permissions
+const canEditName = computed(() => {
+  if (userRole.value === "admin") return true;
+  if (userRole.value === "client" && !isEdit.value) return true; // allow clients in create mode
+  if (userRole.value === "client" && props.project?.client_id === authStore.user?.id) return true; // edit own project
+  return false;
+});
+
+const canEditDescription = computed(() => {
+  if (userRole.value === "admin") return true;
+  if (userRole.value === "client" && !isEdit.value) return true; // create mode
+  if (userRole.value === "client" && props.project?.client_id === authStore.user?.id) return true;
+  if (userRole.value === "freelancer" && props.project?.freelancer_id === authStore.user?.id) return true;
+  return false;
+});
 
 function handleSubmit() {
   const payload = { ...form };
+
+  // For clients, remove freelancer_id so backend can auto-assign
+  if (userRole.value === "client") {
+    delete payload.freelancer_id;
+  }
+
   emit(isEdit.value ? "update-project" : "create-project", payload);
 }
 </script>
