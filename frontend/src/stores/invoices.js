@@ -1,6 +1,7 @@
 import { defineStore } from "pinia";
 import api from "../api/axios";
 import { useNotificationStore } from "./notification";
+import { loadStripe } from "@stripe/stripe-js";
 
 export const useInvoicesStore = defineStore("invoices", {
   state: () => ({
@@ -29,7 +30,6 @@ export const useInvoicesStore = defineStore("invoices", {
         this.loading = false;
       }
     },
-
     async fetchInvoice(id) {
       if (this.currentInvoice?.id === id) {
         return; // already loaded
@@ -53,6 +53,7 @@ export const useInvoicesStore = defineStore("invoices", {
       this.loading = true;
       this.error = "";
       this.errors = {};
+     
       try {
         const notification = useNotificationStore();
 
@@ -108,7 +109,7 @@ export const useInvoicesStore = defineStore("invoices", {
             unit_price: item.unit_price,
           })),
         };
-        console.log(payload);
+
         const res = await api.put(`/invoices/${id}`, payload);
 
         // Update invoice in list
@@ -146,14 +147,35 @@ export const useInvoicesStore = defineStore("invoices", {
 
     async payInvoice(invoiceId) {
       try {
-        const stripe = Stripe(import.meta.env.VITE_STRIPE_KEY);
+        console.log("Starting payment for invoice:", invoiceId);
+
+        // Load Stripe instance with your public key
+        const stripe = await loadStripe(import.meta.env.VITE_STRIPE_KEY);
+        if (!stripe) {
+          throw new Error("Stripe failed to load. Check your VITE_STRIPE_KEY.");
+        }
+
+        // Call backend endpoint to create Stripe checkout session
         const { data } = await api.post(`/invoices/${invoiceId}/pay`);
-        await stripe.redirectToCheckout({ sessionId: data.id });
+        console.log("Checkout session data from backend:", data);
+
+        if (!data?.id) {
+          throw new Error("No session ID returned from backend.");
+        }
+
+        // Redirect user to Stripe Checkout
+        const result = await stripe.redirectToCheckout({ sessionId: data.id });
+        if (result.error) {
+          console.error("Stripe redirect error:", result.error.message);
+          this.error = result.error.message;
+        }
       } catch (err) {
-        this.error = err.response?.data?.message || "Payment failed";
+        console.error("Payment failed:", err);
+        this.error =
+          err.response?.data?.message || err.message || "Payment failed";
       }
     },
-    
+
     // Helper for template field errors
     fieldErrors(field) {
       return this.errors[field] || [];

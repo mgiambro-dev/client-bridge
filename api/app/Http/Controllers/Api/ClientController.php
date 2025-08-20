@@ -17,7 +17,7 @@ class ClientController extends Controller
 
         $user = Auth::user();
 
-        if ($user->role === 'admin') {
+        if ($user->role !== 'client') {
             $clients = User::where('role', 'client')->select('id', 'name', 'email')->get();
         } else {
             // client sees only themselves

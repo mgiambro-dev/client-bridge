@@ -11,7 +11,7 @@
       :errors="invoicesStore.errors"
       :error="invoicesStore.error"
       :user-role="authUserRole"
-      @submit="invoicesStore.handleSubmit"
+      @create-invoice="handleCreate"
     />
   </div>
 </template>
@@ -24,9 +24,9 @@ import { useInvoicesStore } from "../stores/invoices";
 import { useAuthStore } from "../stores/auth";
 import api from "../api/axios";
 
-//const router = useRouter();
 const invoicesStore = useInvoicesStore();
 const authStore = useAuthStore();
+const router = useRouter();
 
 const invoice = ref(null);
 const projects = ref([]);
@@ -45,6 +45,9 @@ onMounted(async () => {
     } else if (user.role === "client") {
       const projectsRes = await api.get(`/projects/client/${user.id}`);
       projects.value = projectsRes.data;
+    } else if (user.role === "freelancer") {
+      const projectsRes = await api.get(`/projects/freelancer/${user.id}`);
+      projects.value = projectsRes.data;
     }
 
     // Clients
@@ -59,10 +62,22 @@ onMounted(async () => {
     if (user.role === "admin") {
       const freelancersRes = await api.get("/freelancers");
       freelancers.value = freelancersRes.data;
+    } else if (user.role === "freelancer") {
+      freelancers.value = [user];
     }
+
     // Clients do not fetch freelancers
   } catch (err) {
     console.error("Failed to load projects/clients/freelancers", err);
   }
 });
+
+async function handleCreate(data) {
+  alert('1');
+  await invoicesStore.createInvoice(data);
+
+  if (!invoicesStore.error && Object.keys(invoicesStore.errors).length === 0) {
+    router.push({ name: "invoices.list" });
+  }
+}
 </script>

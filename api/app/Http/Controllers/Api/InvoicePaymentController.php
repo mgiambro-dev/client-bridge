@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Invoice;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Stripe\Stripe;
 use Stripe\Checkout\Session;
 
@@ -16,6 +17,8 @@ class InvoicePaymentController extends Controller
     
     public function pay(Invoice $invoice)
     {
+        Log::info('Stripe processsing.. .');
+        
         $this->authorize('view', $invoice);
 
         if ($invoice->status === 'paid') {

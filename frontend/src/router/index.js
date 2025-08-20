@@ -13,6 +13,7 @@ import ProjectEdit from "../views/ProjectEdit.vue";
 import ProjectCreate from "../views/ProjectCreate.vue";
 import ProjectView from "../views/ProjectView.vue";
 import NotFound from "../views/NotFound.vue";
+import UnAuthorized from "../views/UnAuthorized.vue";
 
 // Role guard helper
 function requireRole(allowedRoles) {
@@ -53,7 +54,7 @@ const routes = [
     path: "/projects/create",
     name: "project.create",
     component: ProjectCreate,
-    beforeEnter: requireRole(["admin", "client"]),
+    beforeEnter: requireRole(["admin", "freelancer"]),
   },
   { path: "/projects/:id", name: "project.view", component: ProjectView },
   {
@@ -66,7 +67,7 @@ const routes = [
   // Invoices routes (kept as is)
   {
     path: "/invoices",
-    name: "invoices.index",
+    name: "invoices.list",
     component: () => import("../views/InvoiceList.vue"),
   },
   {
@@ -89,6 +90,11 @@ const routes = [
     path: "/not-found",
     name: "NotFound",
     component: NotFound,
+  },
+  {
+    path: "/unauthorized",
+    name: "UnAuthorized",
+    component: UnAuthorized,
   },
 ];
 

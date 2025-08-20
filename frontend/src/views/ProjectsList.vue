@@ -105,7 +105,7 @@ const canDelete = computed(() => role.value === "admin");
 // Edit allowed for admin, or client-owner
 function canEdit(project) {
   if (role.value === "admin") return true;
-  if (role.value === "client" && project.client_id === userId.value) return true;
+  if (role.value === "freelancer" && project.freelancer_id === userId.value) return true;
   return false;
 }
 

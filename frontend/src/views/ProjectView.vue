@@ -48,8 +48,7 @@ onMounted(async () => {
       clients.value = [authStore.user];
     }
 
-    // Only admins fetch freelancers
-    if (authStore.user?.role === "admin") {
+    if (authStore.user?.role !== "freelancer") {
       requests.push(api.get("/freelancers"));
     } else if (authStore.user?.role === "freelancer") {
       freelancers.value = [authStore.user];

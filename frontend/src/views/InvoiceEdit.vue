@@ -28,7 +28,7 @@
 
 <script setup>
 import { ref, computed, onMounted } from "vue";
-import { useRoute } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import InvoiceForm from "../components/InvoiceForm.vue";
 import { useInvoicesStore } from "../stores/invoices";
 import { useProjectsStore } from "../stores/projects";
@@ -36,6 +36,7 @@ import api from "../api/axios";
 import { useAuthStore } from "../stores/auth";
 
 const route = useRoute();
+const router = useRouter();
 const invoicesStore = useInvoicesStore();
 const projectsStore = useProjectsStore();
 const authStore = useAuthStore();
@@ -53,7 +54,7 @@ onMounted(async () => {
   try {
     const user = authStore.user;
     // Clients
-    if (user.role === "admin") {
+    if (user.role === "admin" || user.role === "freelancer") {
       const clientsRes = await api.get("/clients");
       clients.value = clientsRes.data;
     } else if (user.role === "client") {
@@ -64,13 +65,19 @@ onMounted(async () => {
     if (user.role === "admin") {
       const freelancersRes = await api.get("/freelancers");
       freelancers.value = freelancersRes.data;
+    } else if (user.role === "freelancer") {
+      freelancers.value = [user];
     }
   } catch (err) {
     console.error("Failed to load projects/clients/freelancers", err);
   }
 });
 
-function handleUpdate(data) {
-  invoicesStore.updateInvoice(route.params.id, data);
+async function handleUpdate(data) {
+  await invoicesStore.updateInvoice(route.params.id, data);
+
+  if (!invoicesStore.error && Object.keys(invoicesStore.errors).length === 0) {
+    router.push({ name: "invoices.list" });
+  }
 }
 </script>

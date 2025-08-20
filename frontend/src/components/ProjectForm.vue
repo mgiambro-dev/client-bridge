@@ -38,7 +38,7 @@
       </div>
 
       <!-- Freelancer -->
-      <div v-if="userRole === 'admin'" class="mb-4">
+      <div class="mb-4">
         <label class="block text-sm font-medium mb-1">Freelancer</label>
         <select
           v-model="form.freelancer_id"
@@ -127,8 +127,8 @@ const form = reactive({
 });
 
 // Auto-select logged-in client if user is a client
-if (userRole.value === "client" && !isEdit.value) {
-  form.client_id = authStore.user?.id || "";
+if (userRole.value === "freelancer" && !isEdit.value) {
+  form.freelancer_id = authStore.user?.id || "";
 }
 
 // Watch for project updates (edit/view mode)
@@ -148,10 +148,10 @@ watch(
 // Permissions
 const canEditName = computed(() => {
   if (userRole.value === "admin") return true;
-  if (userRole.value === "client" && !isEdit.value) return true; // allow clients in create mode
+  if (userRole.value === "freelancer" && !isEdit.value) return true; // allow freelancers in create mode
   if (
-    userRole.value === "client" &&
-    props.project?.client_id === authStore.user?.id
+    userRole.value === "freelancer" &&
+    props.project?.freelancer_id === authStore.user?.id
   )
     return true; // edit own project
   return false;
@@ -159,12 +159,7 @@ const canEditName = computed(() => {
 
 const canEditDescription = computed(() => {
   if (userRole.value === "admin") return true;
-  if (userRole.value === "client" && !isEdit.value) return true; // create mode
-  if (
-    userRole.value === "client" &&
-    props.project?.client_id === authStore.user?.id
-  )
-    return true;
+  if (userRole.value === "freelancer" && !isEdit.value) return true; // create mode
   if (
     userRole.value === "freelancer" &&
     props.project?.freelancer_id === authStore.user?.id
@@ -175,10 +170,10 @@ const canEditDescription = computed(() => {
 
 const canEditStatus = computed(() => {
   if (userRole.value === "admin") return true;
-  if (userRole.value === "client" && !isEdit.value) return true; // allow clients in create mode
+  if (userRole.value === "freelancer" && !isEdit.value) return true; // allow freelancers in create mode
   if (
-    userRole.value === "client" &&
-    props.project?.client_id === authStore.user?.id
+    userRole.value === "freelancer" &&
+    props.project?.freelancer_id === authStore.user?.id
   )
     return true; // edit own project
   return false;
@@ -186,11 +181,6 @@ const canEditStatus = computed(() => {
 
 function handleSubmit() {
   const payload = { ...form };
-
-  // For clients, remove freelancer_id so backend can auto-assign
-  if (userRole.value === "client") {
-    delete payload.freelancer_id;
-  }
 
   emit(isEdit.value ? "update-project" : "create-project", payload);
 }

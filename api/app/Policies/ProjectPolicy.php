@@ -24,7 +24,7 @@ class ProjectPolicy
     public function create(User $user): bool
     {
         // Only admin or client can create
-        return $user->role === 'admin' || $user->role === 'client';
+        return $user->role === 'admin' || $user->role === 'freelancer';
     }
 
     /**
@@ -34,7 +34,6 @@ class ProjectPolicy
     {
         // Admin or the client/freelancer associated with the project
         return $user->role === 'admin'
-            || ($user->role === 'client' && $project->client_id === $user->id)
             || ($user->role === 'freelancer' && $project->freelancer_id === $user->id);
     }
 
@@ -45,6 +44,6 @@ class ProjectPolicy
     {
         // Admin or the client who owns the project
         return $user->role === 'admin'
-            || ($user->role === 'client' && $project->client_id === $user->id);
+            || ($user->role === 'freelancer' && $project->freelancer_id === $user->id);
     }
 }

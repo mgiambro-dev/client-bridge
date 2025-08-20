@@ -30,7 +30,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/projects/{project}', [ProjectController::class, 'show']);
     Route::put('/projects/{project}', [ProjectController::class, 'update']);
     Route::delete('/projects/{project}', [ProjectController::class, 'destroy']);
-    Route::get('/projects/client/{client}', [ProjectController::class, 'projectsByClient']); // new
+    Route::get('/projects/client/{client}', [ProjectController::class, 'projectsByClient']);
+    Route::get('/projects/freelancer/{freelancer}', [ProjectController::class, 'projectsByFreelancer']);
 
     // Invoice routes
     // Route::get('/invoices', [InvoiceController::class, 'index']);

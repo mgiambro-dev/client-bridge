@@ -124,13 +124,13 @@ onMounted(() => {
 const role = computed(() => auth.user?.role || null);
 const userId = computed(() => auth.user?.id || null);
 
-const canCreate = computed(() => role.value === "admin" || role.value === "client");
-const canDelete = computed(() => role.value === "admin");
+const canCreate = computed(() => role.value === "admin" || role.value === "freelancer");
+const canDelete = computed(() => role.value === "admin" || role.value === "freelancer");
 
 // Edit allowed for admin, or freelancer who owns the invoice
 function canEdit(project) {
   if (role.value === "admin") return true;
-  if (role.value === "client" && project.client_id === userId.value) return true;
+  if (role.value === "freelancer" && project.freelancer_id === userId.value) return true;
   return false;
 }
 

@@ -19,26 +19,28 @@
     <div v-else>
       <h1 class="text-xl font-bold mb-4">View Invoice #{{ invoice.id }}</h1>
 
-      <!-- Pay Button -->
-      <div
-        v-if="invoice.status === 'unpaid' && userRole === 'client'"
-        class="mt-6"
-      >
-        <button
-          @click="handlePay"
-          class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
-        >
-          Pay with Card
-        </button>
-      </div>
+      <div class="max-w-2xl mx-auto">
+        <InvoiceForm
+          :invoice="invoice"
+          :projects="projects"
+          :freelancers="freelancers"
+          :clients="clients"
+          mode="view"
+        />
 
-      <InvoiceForm
-        :invoice="invoice"
-        :projects="projects"
-        :freelancers="freelancers"
-        :clients="clients"
-        mode="view"
-      />
+        <!-- Pay Button -->
+        <div
+          v-if="invoice.status === 'unpaid' && userRole === 'client'"
+          class="mt-6 flex justify-end"
+        >
+          <button
+            @click="handlePay"
+            class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
+          >
+            Pay with Card
+          </button>
+        </div>
+      </div>
     </div>
   </div>
 </template>
@@ -77,7 +79,7 @@ onMounted(async () => {
     }
 
     const [projectsRes, freelancersRes, clientsRes] = await Promise.all(
-      requests.map(p => p.catch(err => ({ data: [] }))) // prevent one failure from breaking all
+      requests.map((p) => p.catch((err) => ({ data: [] }))) // prevent one failure from breaking all
     );
 
     projects.value = projectsRes.data || [];
@@ -88,9 +90,12 @@ onMounted(async () => {
   }
 });
 
-// Placeholder for Pay button action
-function handlePay() {
-  console.log("Handle payment for invoice", invoice.value?.id);
-  // Add actual payment logic here
+async function handlePay() {
+  try {
+    await invoicesStore.payInvoice(route.params.id)
+  } catch (err) {
+    console.error("Payment failed:", err)
+    invoicesStore.error = "Payment could not be started."
+  }
 }
 </script>

@@ -21,13 +21,18 @@
             {{ p.name }}
           </option>
         </select>
-        <p v-if="errors.project_id" class="text-red-500 text-sm">{{ errors.project_id }}</p>
+        <p v-if="errors.project_id" class="text-red-500 text-sm">
+          {{ errors.project_id }}
+        </p>
       </div>
 
       <!-- Freelancer -->
       <div>
         <label class="block text-sm font-medium mb-1">Freelancer</label>
-        <div v-if="isView || userRole === 'client'" class="p-2 border rounded bg-gray-50">
+        <div
+          v-if="isView"
+          class="p-2 border rounded bg-gray-50"
+        >
           {{ freelancerName }}
         </div>
         <select
@@ -40,13 +45,18 @@
             {{ f.name || f.email }}
           </option>
         </select>
-        <p v-if="errors.freelancer_id" class="text-red-500 text-sm">{{ errors.freelancer_id }}</p>
+        <p v-if="errors.freelancer_id" class="text-red-500 text-sm">
+          {{ errors.freelancer_id }}
+        </p>
       </div>
 
       <!-- Client -->
       <div>
         <label class="block text-sm font-medium mb-1">Client</label>
-        <div v-if="isView || userRole === 'freelancer'" class="p-2 border rounded bg-gray-50">
+        <div
+          v-if="isView"
+          class="p-2 border rounded bg-gray-50"
+        >
           {{ clientName }}
         </div>
         <select
@@ -59,7 +69,9 @@
             {{ c.name || c.email }}
           </option>
         </select>
-        <p v-if="errors.client_id" class="text-red-500 text-sm">{{ errors.client_id }}</p>
+        <p v-if="errors.client_id" class="text-red-500 text-sm">
+          {{ errors.client_id }}
+        </p>
       </div>
 
       <!-- Due Date -->
@@ -71,15 +83,33 @@
           :disabled="isView"
           class="w-full border rounded px-3 py-2"
         />
-        <p v-if="errors.due_date" class="text-red-500 text-sm">{{ errors.due_date }}</p>
+        <p v-if="errors.due_date" class="text-red-500 text-sm">
+          {{ errors.due_date }}
+        </p>
       </div>
 
       <!-- Status -->
       <div>
         <label class="block text-sm font-medium mb-1">Status</label>
+
+        <!-- When viewing an invoice -->
+        <div v-if="isView">
+          <span
+            :class="{
+              'px-2 py-1 rounded text-white text-sm': true,
+              'bg-green-600': form.status === 'paid',
+              'bg-yellow-500': form.status === 'unpaid',
+              'bg-red-600': form.status === 'overdue',
+            }"
+          >
+            {{ form.status }}
+          </span>
+        </div>
+
+        <!-- When creating/editing -->
         <select
+          v-else
           v-model="form.status"
-          :disabled="isView"
           class="w-full border rounded px-3 py-2"
         >
           <option value="unpaid">Unpaid</option>
@@ -110,7 +140,10 @@
                   :disabled="isView"
                   class="w-full border rounded px-2 py-1"
                 />
-                <p v-if="errors[`line_items.${index}.quantity`]" class="text-red-500 text-sm">
+                <p
+                  v-if="errors[`line_items.${index}.quantity`]"
+                  class="text-red-500 text-sm"
+                >
                   {{ errors[`line_items.${index}.quantity`] }}
                 </p>
               </td>
@@ -121,7 +154,10 @@
                   :disabled="isView"
                   class="w-full border rounded px-2 py-1"
                 />
-                <p v-if="errors[`line_items.${index}.description`]" class="text-red-500 text-sm">
+                <p
+                  v-if="errors[`line_items.${index}.description`]"
+                  class="text-red-500 text-sm"
+                >
                   {{ errors[`line_items.${index}.description`] }}
                 </p>
               </td>
@@ -133,7 +169,10 @@
                   :disabled="isView"
                   class="w-full border rounded px-2 py-1"
                 />
-                <p v-if="errors[`line_items.${index}.unit_price`]" class="text-red-500 text-sm">
+                <p
+                  v-if="errors[`line_items.${index}.unit_price`]"
+                  class="text-red-500 text-sm"
+                >
                   {{ errors[`line_items.${index}.unit_price`] }}
                 </p>
               </td>
@@ -178,13 +217,13 @@
 <script setup>
 import { reactive, ref, computed, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { useInvoicesStore } from "../stores/invoices";
+//import { useInvoicesStore } from "../stores/invoices";
 import { useAuthStore } from "../stores/auth";
 import api from "../api/axios";
 
 const route = useRoute();
 const router = useRouter();
-const invoicesStore = useInvoicesStore();
+//const invoicesStore = useInvoicesStore();
 const authStore = useAuthStore();
 
 const props = defineProps({
@@ -207,7 +246,7 @@ const form = reactive({
   due_date: props.invoice?.due_date || "",
   status: props.invoice?.status || "unpaid",
   line_items: props.invoice?.line_items?.length
-    ? props.invoice.line_items.map(item => ({
+    ? props.invoice.line_items.map((item) => ({
         id: item.id,
         description: item.description,
         quantity: item.quantity,
@@ -222,19 +261,24 @@ const error = ref("");
 const isEdit = computed(() => route.name === "invoices.edit");
 const isView = computed(() => route.name === "invoices.view");
 const userRole = computed(() => authStore.user?.role || "");
+const emit = defineEmits(["create-invoice", "update-invoice"]);
 
 // Computed names for view mode
 const projectName = computed(() => {
-  const project = props.projects.find(p => p.id === form.project_id);
+  const project = props.projects.find((p) => p.id === form.project_id);
   return project ? project.name : props.invoice?.project?.name || "—";
 });
 const clientName = computed(() => {
-  const client = props.clients.find(c => c.id === form.client_id);
-  return client ? client.name || client.email : props.invoice?.client?.name || "—";
+  const client = props.clients.find((c) => c.id === form.client_id);
+  return client
+    ? client.name || client.email
+    : props.invoice?.client?.name || "—";
 });
 const freelancerName = computed(() => {
-  const freelancer = props.freelancers.find(f => f.id === form.freelancer_id);
-  return freelancer ? freelancer.name || freelancer.email : props.invoice?.freelancer?.name || "—";
+  const freelancer = props.freelancers.find((f) => f.id === form.freelancer_id);
+  return freelancer
+    ? freelancer.name || freelancer.email
+    : props.invoice?.freelancer?.name || "—";
 });
 
 const totalAmount = computed(() =>
@@ -244,16 +288,16 @@ const totalAmount = computed(() =>
   )
 );
 
-// Auto-select client if logged in user is a client with only 1 available client
+// Auto-select freelancer if logged in user is a freelancer with only 1 available freelancer
 watch(
-  () => props.clients,
-  (newClients) => {
+  () => props.freelancers,
+  (newFreelancers) => {
     if (
-      props.userRole === "client" &&
-      newClients.length === 1 &&
-      !form.client_id
+      props.userRole === "freelancer" &&
+      newFreelancers.length === 1 &&
+      !form.freelancer_id
     ) {
-      form.client_id = newClients[0].id;
+      form.freelancer_id = newFreelancers[0].id;
     }
   },
   { immediate: true }
@@ -269,10 +313,13 @@ watch(
       form.freelancer_id = res.data.freelancer_id;
       form.client_id = res.data.client_id;
 
-      if (userRole.value === "client" && res.data.freelancer) {
-        const exists = props.freelancers.some(f => f.id === res.data.freelancer_id);
-        if (!exists) props.freelancers.push(res.data.freelancer);
+      if (userRole.value === "freelancer" && res.data.client) {
+        const exists = props.clients.some(
+          (c) => c.id === res.data.client_id
+        );
+       if (!exists) props.clients.push(res.data.client);
       }
+
     } catch (err) {
       console.error("Failed to fetch project:", err);
     }
@@ -288,7 +335,7 @@ function removeLineItem(index) {
 }
 
 function validate() {
-  Object.keys(errors).forEach(k => delete errors[k]);
+  Object.keys(errors).forEach((k) => delete errors[k]);
   let valid = true;
 
   if (!form.project_id) {
@@ -329,17 +376,22 @@ function validate() {
 }
 
 async function handleSubmit() {
+  // if (!validate()) return;
+  // try {
+  //   if (isEdit.value) {
+  //     await api.put(`/invoices/${form.id}`, form);
+  //   } else {
+  //     await api.post("/invoices", form);
+  //   }
+  //   router.push({ name: "invoices.list" });
+  // } catch (err) {
+  //   error.value = err.response?.data?.message || "Failed to save invoice";
+  // }
+
   if (!validate()) return;
-  try {
-    if (isEdit.value) {
-      await api.put(`/invoices/${form.id}`, form);
-    } else {
-      await api.post("/invoices", form);
-    }
-    router.push({ name: "invoices.index" });
-  } catch (err) {
-    console.log(err);
-    error.value = err.response?.data?.message || "Failed to save invoice";
-  }
+
+  const payload = { ...form };
+
+  emit(isEdit.value ? "update-invoice" : "create-invoice", payload);
 }
 </script>

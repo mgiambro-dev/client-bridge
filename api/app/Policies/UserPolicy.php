@@ -3,7 +3,6 @@
 namespace App\Policies;
 
 use App\Models\User;
-use Illuminate\Auth\Access\Response;
 
 class UserPolicy
 {
@@ -20,7 +19,7 @@ class UserPolicy
      */
     public function viewClients(User $user)
     {
-        return $user->role === 'admin' || $user->role === 'client';
+        return true;
     }
 
     /**
@@ -28,7 +27,7 @@ class UserPolicy
      */
     public function viewFreelancers(User $user)
     {
-        return $user->role === 'admin';
+        return true;
     }
 
     /**
