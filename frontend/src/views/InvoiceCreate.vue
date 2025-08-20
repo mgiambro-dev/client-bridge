@@ -73,7 +73,6 @@ onMounted(async () => {
 });
 
 async function handleCreate(data) {
-  alert('1');
   await invoicesStore.createInvoice(data);
 
   if (!invoicesStore.error && Object.keys(invoicesStore.errors).length === 0) {

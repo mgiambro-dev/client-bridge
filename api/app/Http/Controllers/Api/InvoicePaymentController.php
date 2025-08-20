@@ -14,11 +14,11 @@ class InvoicePaymentController extends Controller
 {
 
     use AuthorizesRequests;
-    
+
     public function pay(Invoice $invoice)
     {
         Log::info('Stripe processsing.. .');
-        
+
         $this->authorize('view', $invoice);
 
         if ($invoice->status === 'paid') {
@@ -40,13 +40,22 @@ class InvoicePaymentController extends Controller
                 'quantity' => 1,
             ]],
             'mode' => 'payment',
-            'success_url' => config('app.frontend_url') . '/invoices/'.$invoice->id.'?paid=1',
-            'cancel_url'  => config('app.frontend_url') . '/invoices/'.$invoice->id.'?canceled=1',
+            'success_url' => config('app.frontend_url') . '/invoices/' . $invoice->id . '?paid=1',
+            'cancel_url'  => config('app.frontend_url') . '/invoices/' . $invoice->id . '?canceled=1',
             'metadata'    => [
                 'invoice_id' => $invoice->id,
             ],
         ]);
 
         return response()->json(['id' => $session->id]);
+    }
+
+    public function markPaid(Invoice $invoice)
+    {
+        $this->authorize('update', $invoice);
+
+        $invoice->update(['status' => 'paid']);
+
+        return response()->json($invoice);
     }
 }

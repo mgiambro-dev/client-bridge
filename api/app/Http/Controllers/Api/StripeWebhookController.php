@@ -5,32 +5,45 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Invoice;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Stripe\Webhook;
+use Stripe\StripeClient;
 
 class StripeWebhookController extends Controller
 {
     public function handle(Request $request)
     {
-        $endpointSecret = config('services.stripe.webhook_secret');
+        $endpoint_secret = config('services.stripe.webhook_secret'); // from .env
         $payload = $request->getContent();
-        $sigHeader = $request->header('Stripe-Signature');
+        $sig_header = $request->header('Stripe-Signature');
 
         try {
-            $event = Webhook::constructEvent($payload, $sigHeader, $endpointSecret);
-        } catch (\Exception $e) {
+            $event = Webhook::constructEvent($payload, $sig_header, $endpoint_secret);
+        } catch (\UnexpectedValueException $e) {
             return response()->json(['error' => 'Invalid payload'], 400);
+        } catch (\Stripe\Exception\SignatureVerificationException $e) {
+            return response()->json(['error' => 'Invalid signature'], 400);
         }
 
-        if ($event->type === 'checkout.session.completed') {
-            $session = $event->data->object;
-            $invoiceId = $session->metadata->invoice_id ?? null;
+        // ✅ Handle the event
+        switch ($event->type) {
+            case 'checkout.session.completed':
+                $session = $event->data->object;
 
-            if ($invoiceId) {
-                $invoice = Invoice::find($invoiceId);
-                if ($invoice) {
-                    $invoice->update(['status' => 'paid']);
+                // Assuming you stored invoice_id in session metadata
+                $invoiceId = $session->metadata->invoice_id ?? null;
+
+                if ($invoiceId) {
+                    $invoice = Invoice::find($invoiceId);
+                    if ($invoice) {
+                        $invoice->update(['status' => 'paid']);
+                        Log::info("Invoice {$invoiceId} marked as paid via Stripe webhook.");
+                    }
                 }
-            }
+                break;
+
+            default:
+                Log::info("Unhandled event type: " . $event->type);
         }
 
         return response()->json(['status' => 'success']);

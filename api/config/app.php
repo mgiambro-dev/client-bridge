@@ -123,4 +123,14 @@ return [
         'store' => env('APP_MAINTENANCE_STORE', 'database'),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Stripe
+    |--------------------------------------------------------------------------
+    |
+    | The url stripe redirects to after payment
+    |
+    */
+
+    'frontend_url' => env('FRONTEND_URL', false),
 ];

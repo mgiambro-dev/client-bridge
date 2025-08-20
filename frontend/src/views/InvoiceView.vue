@@ -67,19 +67,30 @@ const clients = ref([]);
 
 // Fetch invoice and dropdown data
 onMounted(async () => {
+  // ✅ Always fetch invoice first
   await invoicesStore.fetchInvoice(route.params.id);
+
+  // ✅ Handle Stripe redirect query param
+  if (route.query.paid === "1") {
+    try {
+      await api.post(`/invoices/${route.params.id}/mark-paid`);
+      await invoicesStore.fetchInvoice(route.params.id); // refresh UI with updated status
+    } catch (err) {
+      console.error("Failed to mark invoice as paid", err);
+    }
+  }
 
   try {
     const requests = [api.get("/projects")];
 
-    // Only fetch freelancers if user is admin
+    // Only fetch freelancers & clients if user is admin
     if (userRole.value === "admin") {
       requests.push(api.get("/freelancers"));
       requests.push(api.get("/clients"));
     }
 
     const [projectsRes, freelancersRes, clientsRes] = await Promise.all(
-      requests.map((p) => p.catch((err) => ({ data: [] }))) // prevent one failure from breaking all
+      requests.map((p) => p.catch(() => ({ data: [] }))) // fallback if one request fails
     );
 
     projects.value = projectsRes.data || [];
@@ -89,6 +100,7 @@ onMounted(async () => {
     console.error("Failed to fetch projects/freelancers/clients", err);
   }
 });
+
 
 async function handlePay() {
   try {

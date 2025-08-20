@@ -66,6 +66,7 @@ Route::middleware('auth:sanctum')->group(function () {
     // Payment Routes
     Route::post('/invoices/{invoice}/pay', [InvoicePaymentController::class, 'pay']);
     Route::post('/stripe/webhook', [StripeWebhookController::class, 'handle']);
+    Route::post('/invoices/{invoice}/mark-paid', [InvoicePaymentController::class, 'markPaid']);
 });
 
 // Public routes
