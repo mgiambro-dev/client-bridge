@@ -29,6 +29,20 @@ class DatabaseSeeder extends Seeder
             'role' => 'admin',
         ]);
 
+        User::factory()->create([
+            'name' => 'Client User',
+            'email' => 'admin@example.com',
+            'password' => bcrypt('password'), // change in real app
+            'role' => 'client',
+        ]);
+        
+        User::factory()->create([
+            'name' => 'Freelancer User',
+            'email' => 'admin@example.com',
+            'password' => bcrypt('password'), // change in real app
+            'role' => 'freelancer',
+        ]);
+
         User::factory(5)->create(['role' => 'freelancer']);
         User::factory(10)->create(['role' => 'client']);
 

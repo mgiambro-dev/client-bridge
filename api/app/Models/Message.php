@@ -9,7 +9,7 @@ class Message extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['project_id', 'sender_id', 'content'];
+    protected $fillable = ['project_id', 'sender_id', 'body'];
 
     public function project()
     {
@@ -21,8 +21,8 @@ class Message extends Model
         return $this->belongsTo(User::class, 'sender_id');
     }
 
-    public function uploads()
+    public function attachments()
     {
-        return $this->hasMany(Upload::class);
+        return $this->hasMany(MessageAttachment::class);
     }
 }

@@ -23,7 +23,7 @@ return new class extends Migration {
             $table->enum('role', ['admin', 'client', 'freelancer'])->after('password');
             $table->unsignedBigInteger('invited_by')->nullable()->after('role');
         });
-        
+
         Schema::create('projects', function (Blueprint $table) {
             $table->id();
             $table->string('name');
@@ -48,25 +48,26 @@ return new class extends Migration {
 
         Schema::create('messages', function (Blueprint $table) {
             $table->id();
-            $table->unsignedBigInteger('project_id');
-            $table->unsignedBigInteger('sender_id');
-            $table->text('content');
+            $table->foreignId('project_id')->constrained()->onDelete('cascade');
+            $table->foreignId('sender_id')->constrained('users')->onDelete('cascade');
+            $table->text('body')->nullable();
             $table->timestamps();
         });
 
-        Schema::create('uploads', function (Blueprint $table) {
+        Schema::create('message_attachments', function (Blueprint $table) {
             $table->id();
-            $table->unsignedBigInteger('user_id');
+            $table->foreignId('message_id')->constrained()->onDelete('cascade');
             $table->string('file_path');
-            $table->unsignedBigInteger('project_id')->nullable();
-            $table->unsignedBigInteger('message_id')->nullable();
+            $table->string('file_name');
+            $table->string('mime_type');
+            $table->unsignedBigInteger('size');
             $table->timestamps();
         });
     }
 
     public function down(): void
     {
-        Schema::dropIfExists('uploads');
+        Schema::dropIfExists('message_attachments');
         Schema::dropIfExists('messages');
         Schema::dropIfExists('invoices');
         Schema::dropIfExists('projects');

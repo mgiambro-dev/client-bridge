@@ -10,12 +10,45 @@
       <p class="text-gray-500">Project not found.</p>
     </div>
     <div v-else>
-      <ProjectForm
-        :project="project"
-        :clients="clients"
-        :freelancers="freelancers"
-        mode="view"
-      />
+      <!-- Tabs -->
+      <div class="flex space-x-4 border-b mb-4">
+        <button
+          :class="
+            activeTab === 'details'
+              ? 'border-b-2 border-blue-600 font-semibold'
+              : 'text-gray-500'
+          "
+          @click="activeTab = 'details'"
+        >
+          Details
+        </button>
+        <button
+          :class="
+            activeTab === 'messages'
+              ? 'border-b-2 border-blue-600 font-semibold'
+              : 'text-gray-500'
+          "
+          @click="activeTab = 'messages'"
+        >
+          Messages
+        </button>
+      </div>
+
+      <!-- Tab content -->
+      <div>
+        <div v-if="activeTab === 'details'">
+          <ProjectForm
+            :project="project"
+            :clients="clients"
+            :freelancers="freelancers"
+            mode="view"
+          />
+        </div>
+
+        <div v-else-if="activeTab === 'messages'" class="h-[500px]">
+          <ProjectMessages :projectId="project.id" />
+        </div>
+      </div>
     </div>
   </div>
 </template>
@@ -24,13 +57,16 @@
 import { ref, computed, onMounted } from "vue";
 import { useRoute } from "vue-router";
 import { useProjectsStore } from "../stores/projects";
-import ProjectForm from "../components/ProjectForm.vue";
-import api from "../api/axios";
 import { useAuthStore } from "../stores/auth";
+import ProjectForm from "../components/ProjectForm.vue";
+import ProjectMessages from "../components/ProjectMessages.vue";
+import api from "../api/axios";
 
 const route = useRoute();
 const projectsStore = useProjectsStore();
 const authStore = useAuthStore();
+
+const activeTab = ref("details");
 
 const project = computed(() => projectsStore.currentProject);
 

@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\ProfileController;
 use App\Models\Project;
 use App\Http\Controllers\Api\InvoicePaymentController;
 use App\Http\Controllers\Api\StripeWebhookController;
+use App\Http\Controllers\Api\AttachmentController;
 
 // Protected routes (token-based auth)
 Route::middleware('auth:sanctum')->group(function () {
@@ -41,8 +42,12 @@ Route::middleware('auth:sanctum')->group(function () {
     // Route::delete('/invoices/{invoice}', [InvoiceController::class, 'destroy']);
 
     // Message routes
-    Route::get('/messages', [MessageController::class, 'index']);
-    Route::post('/messages', [MessageController::class, 'store']);
+    // Route::get('/messages', [MessageController::class, 'index']);
+    // Route::post('/messages', [MessageController::class, 'store']);
+    Route::get('/projects/{project}/messages', [MessageController::class, 'index']);
+    Route::post('/projects/{project}/messages', [MessageController::class, 'store']);
+    Route::get('/attachments/{attachment}', [AttachmentController::class, 'download'])->name('attachments.download');
+    Route::get('/attachments/{attachment}/signed', [AttachmentController::class, 'signedUrl'])->name('attachments.signed');
 
     // Upload routes
     Route::post('/uploads', [UploadController::class, 'store']);
@@ -65,7 +70,6 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Payment Routes
     Route::post('/invoices/{invoice}/pay', [InvoicePaymentController::class, 'pay']);
-    Route::post('/stripe/webhook', [StripeWebhookController::class, 'handle']);
     Route::post('/invoices/{invoice}/mark-paid', [InvoicePaymentController::class, 'markPaid']);
 });
 
@@ -80,3 +84,5 @@ Route::get('/test', function () {
         'message' => 'Hello from Laravel API!',
     ]);
 });
+
+Route::post('/stripe/webhook', [StripeWebhookController::class, 'handle']);
