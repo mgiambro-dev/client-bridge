@@ -217,13 +217,11 @@
 <script setup>
 import { reactive, ref, computed, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
-//import { useInvoicesStore } from "../stores/invoices";
 import { useAuthStore } from "../stores/auth";
 import api from "../api/axios";
 
 const route = useRoute();
 const router = useRouter();
-//const invoicesStore = useInvoicesStore();
 const authStore = useAuthStore();
 
 const props = defineProps({

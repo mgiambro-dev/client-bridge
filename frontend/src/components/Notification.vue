@@ -1,4 +1,5 @@
 <template>
+  <!-- Legacy. Replaced with vue-toastification -->
   <transition name="fade">
     <div
       v-if="notification.message"

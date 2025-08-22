@@ -52,7 +52,9 @@ import { useInvoicesStore } from "../stores/invoices";
 import { useAuthStore } from "../stores/auth";
 import InvoiceForm from "../components/InvoiceForm.vue";
 import api from "../api/axios";
+import { useToast } from "vue-toastification";
 
+const toast = useToast();
 const route = useRoute();
 const invoicesStore = useInvoicesStore();
 const authStore = useAuthStore();
@@ -75,6 +77,7 @@ onMounted(async () => {
     try {
       await api.post(`/invoices/${route.params.id}/mark-paid`);
       await invoicesStore.fetchInvoice(route.params.id); // refresh UI with updated status
+      toast.success("Payment confirmed! Thank you.");
     } catch (err) {
       console.error("Failed to mark invoice as paid", err);
     }
@@ -101,13 +104,14 @@ onMounted(async () => {
   }
 });
 
-
 async function handlePay() {
   try {
-    await invoicesStore.payInvoice(route.params.id)
+    await invoicesStore.payInvoice(route.params.id);
+    toast.success("Payment started. You’ll be redirected to Stripe.");
   } catch (err) {
-    console.error("Payment failed:", err)
-    invoicesStore.error = "Payment could not be started."
+    console.error("Payment failed:", err);
+    invoicesStore.error = "Payment could not be started.";
+    toast.error("Payment could not be started.");
   }
 }
 </script>

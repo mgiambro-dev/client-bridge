@@ -5,10 +5,10 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Invoice;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Stripe\Stripe;
 use Stripe\Checkout\Session;
+use App\Notifications\InvoicePaid;
 
 class InvoicePaymentController extends Controller
 {
@@ -47,14 +47,21 @@ class InvoicePaymentController extends Controller
             ],
         ]);
 
+
         return response()->json(['id' => $session->id]);
     }
 
     public function markPaid(Invoice $invoice)
     {
+        Log::info('auth');
         $this->authorize('update', $invoice);
-
+Log::info('before');
         $invoice->update(['status' => 'paid']);
+Log::info('after');
+        $invoice->freelancer->notify(new InvoicePaid($invoice));
+
+        $invoice->client->notify(new InvoicePaid($invoice));
+
 
         return response()->json($invoice);
     }

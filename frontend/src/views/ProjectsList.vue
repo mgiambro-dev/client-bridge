@@ -3,6 +3,7 @@
     <div class="flex justify-between items-center mb-6">
       <h1 class="text-3xl font-bold">Projects</h1>
       <router-link
+        v-if="canCreate"
         to="/projects/create"
         class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700"
       >
@@ -16,9 +17,21 @@
         <table class="min-w-full bg-white">
           <thead class="bg-gray-100 sticky top-0 z-10">
             <tr class="text-left">
-              <th class="px-4 py-2">Name</th>
-              <th class="px-4 py-2">Client</th>
-              <th class="px-4 py-2">Status</th>
+              <th class="px-4 py-2 cursor-pointer" @click="sort('name')">
+                Name
+                <span v-if="projectsStore.sortBy === 'name'">
+                  {{ projectsStore.sortOrder === 'asc' ? '▲' : '▼' }}
+                </span>
+              </th>
+              <th class="px-4 py-2 cursor-pointer" @click="sort('client')">
+                Client
+              </th>
+              <th class="px-4 py-2 cursor-pointer" @click="sort('status')">
+                Status
+                <span v-if="projectsStore.sortBy === 'status'">
+                  {{ projectsStore.sortOrder === 'asc' ? '▲' : '▼' }}
+                </span>
+              </th>
               <th class="p-2 border">Actions</th>
             </tr>
           </thead>
@@ -39,17 +52,16 @@
               <td class="px-4 py-2">
                 {{ project.client?.name || project.client?.email }}
               </td>
-              <td class="px-4 py-2 capitalize">{{ statusLabels[project.status] }}</td>
+              <td class="px-4 py-2 capitalize">
+                {{ statusLabels[project.status] }}
+              </td>
               <td class="p-2 border space-x-2">
-                <!-- View: everyone -->
                 <router-link
                   :to="`/projects/${project.id}`"
                   class="text-blue-600 hover:underline"
                 >
                   View
                 </router-link>
-
-                <!-- Edit: admin OR owning freelancer -->
                 <router-link
                   v-if="canEdit(project)"
                   :to="`/projects/${project.id}/edit`"
@@ -57,8 +69,6 @@
                 >
                   Edit
                 </router-link>
-
-                <!-- Delete: admin only -->
                 <button
                   v-if="canDelete"
                   @click="confirmDelete(project.id)"
@@ -70,6 +80,25 @@
             </tr>
           </tbody>
         </table>
+      </div>
+
+      <!-- Pagination -->
+      <div class="flex justify-center mt-4 space-x-2">
+        <button
+          :disabled="projectsStore.page === 1"
+          @click="projectsStore.setPage(projectsStore.page - 1)"
+          class="px-3 py-1 bg-gray-200 rounded disabled:opacity-50"
+        >
+          Prev
+        </button>
+        <span>Page {{ projectsStore.page }} of {{ totalPages }}</span>
+        <button
+          :disabled="projectsStore.page >= totalPages"
+          @click="projectsStore.setPage(projectsStore.page + 1)"
+          class="px-3 py-1 bg-gray-200 rounded disabled:opacity-50"
+        >
+          Next
+        </button>
       </div>
     </div>
   </div>
@@ -90,22 +119,21 @@ const statusLabels = {
 };
 
 onMounted(() => {
-  projectsStore.fetchProjects();
+  projectsStore.fetchProjects({ paginate: true }); // Use pagination
 });
 
 const role = computed(() => auth.user?.role || null);
 const userId = computed(() => auth.user?.id || null);
 
-// Admins and clients can create projects
-//const canCreate = computed(() => role.value === "admin" || role.value === "client");
-
-// Only admin can delete
+const canCreate = computed(
+  () => role.value === "admin" || role.value === "freelancer"
+);
 const canDelete = computed(() => role.value === "admin");
 
-// Edit allowed for admin, or client-owner
 function canEdit(project) {
   if (role.value === "admin") return true;
-  if (role.value === "freelancer" && project.freelancer_id === userId.value) return true;
+  if (role.value === "freelancer" && project.freelancer_id === userId.value)
+    return true;
   return false;
 }
 
@@ -114,5 +142,18 @@ function confirmDelete(id) {
     projectsStore.deleteProject(id);
   }
 }
-</script>
 
+// Sorting handler
+function sort(column) {
+  const order =
+    projectsStore.sortBy === column && projectsStore.sortOrder === "asc"
+      ? "desc"
+      : "asc";
+  projectsStore.setSort(column, order);
+}
+
+// Computed total pages
+const totalPages = computed(() =>
+  Math.ceil(projectsStore.total / projectsStore.perPage)
+);
+</script>

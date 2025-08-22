@@ -10,17 +10,25 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use App\Models\Project;
 use App\Models\User;
+use App\Notifications\InvoiceIssued;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 
 class InvoiceController extends Controller
 {
     use AuthorizesRequests;
 
-    public function index()
+    public function index(Request $request)
     {
-        $invoices = Invoice::with(['project', 'client', 'freelancer'])
-            ->visibleTo(Auth::user())
-            ->orderBy('created_at', 'desc')
-            ->get();
+        $query= Invoice::with(['project', 'client', 'freelancer'])
+            ->visibleTo(Auth::user());
+
+        if ($request->has('sort')) {
+            $order = $request->get('order', 'desc');
+            $query->orderBy($request->get('sort'), $order);
+        }
+
+        $invoices = $query->paginate(10);
 
         return response()->json($invoices);
     }
@@ -35,11 +43,7 @@ class InvoiceController extends Controller
             $this->authorize('create', [Invoice::class, $project]);
 
             $user = Auth::user();
-
-            if ($user->role === 'client') {
-                $validated['client_id'] = $user->id;
-                $validated['freelancer_id'] = $project->freelancer_id;
-            }
+            $client = User::find($project->client_id);
 
             if ($user->role === 'freelancer') {
                 $validated['freelancer_id'] = $user->id;
@@ -63,6 +67,8 @@ class InvoiceController extends Controller
                 $invoice->lineItems()->create($item);
             }
 
+            $client->notify(new InvoiceIssued($invoice));
+
             return response()->json($invoice->load('lineItems'), 201);
         });
     }
@@ -81,17 +87,6 @@ class InvoiceController extends Controller
         $this->authorize('update', $invoice);
 
         $data = $request->validated();
-        $user = Auth::user();
-
-        if ($user->role === 'client') {
-            unset($data['freelancer_id']);
-            $data['client_id'] = $user->id;
-        }
-
-        if ($user->role === 'freelancer') {
-            unset($data['client_id']);
-            $data['freelancer_id'] = $user->id;
-        }
 
         // recalc total if line_items present
         if (isset($data['line_items'])) {

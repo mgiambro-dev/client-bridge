@@ -7,6 +7,7 @@ use App\Http\Requests\ProjectRequest;
 use Illuminate\Support\Facades\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use Illuminate\Http\Request;
 
 class ProjectController extends Controller
 {
@@ -15,15 +16,20 @@ class ProjectController extends Controller
     /**
      * List projects based on role.
      */
-    public function index()
+    public function index(Request $request)
     {
         $user = Auth::user();
 
-        $projects = Project::with(['client', 'freelancer'])
+        $query = Project::with(['client', 'freelancer'])
             ->when($user->role === 'client', fn($q) => $q->where('client_id', $user->id))
-            ->when($user->role === 'freelancer', fn($q) => $q->where('freelancer_id', $user->id))
-            ->orderBy('created_at', 'desc')
-            ->get();
+            ->when($user->role === 'freelancer', fn($q) => $q->where('freelancer_id', $user->id));
+
+        if ($request->has('sort')) {
+            $order = $request->get('order', 'desc');
+            $query->orderBy($request->get('sort'), $order);
+        }
+
+        $projects = $query->paginate(10);
 
         return response()->json($projects);
     }

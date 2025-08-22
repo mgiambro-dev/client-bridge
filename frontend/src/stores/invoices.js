@@ -1,7 +1,9 @@
 import { defineStore } from "pinia";
 import api from "../api/axios";
-import { useNotificationStore } from "./notification";
 import { loadStripe } from "@stripe/stripe-js";
+import { useToast } from "vue-toastification";
+
+const toast = useToast();
 
 export const useInvoicesStore = defineStore("invoices", {
   state: () => ({
@@ -10,31 +12,57 @@ export const useInvoicesStore = defineStore("invoices", {
     loading: false,
     error: "",
     errors: {},
+    // Pagination & sorting
+    page: 1,
+    perPage: 10,
+    total: 0,
+    sortBy: "created_at",
+    sortOrder: "desc",
   }),
-
   actions: {
-    async fetchInvoices() {
+    async fetchInvoices({ paginate = false } = {}) {
       this.loading = true;
       this.error = "";
       try {
-        const res = await api.get("/invoices");
-        this.invoices = Array.isArray(res.data)
-          ? res.data.sort(
-              (a, b) => new Date(b.created_at) - new Date(a.created_at)
-            )
-          : [];
+        if (paginate) {
+          const res = await api.get("/invoices", {
+            params: {
+              page: this.page,
+              per_page: this.perPage,
+              sort: this.sortBy,
+              order: this.sortOrder,
+            },
+          });
+          this.invoices = res.data.data;
+          this.total = res.data.total;
+        } else {
+          const res = await api.get("/invoices");
+          this.invoices = Array.isArray(res.data)
+            ? res.data.sort(
+                (a, b) => new Date(b.created_at) - new Date(a.created_at)
+              )
+            : [];
+        }
       } catch (err) {
-        //  console.log(err);
         this.error = "Failed to fetch invoices.";
       } finally {
         this.loading = false;
       }
     },
-    async fetchInvoice(id) {
-      if (this.currentInvoice?.id === id) {
-        return; // already loaded
-      }
 
+    setPage(p) {
+      this.page = p;
+      this.fetchInvoices({ paginate: true });
+    },
+
+    setSort(sortBy, sortOrder) {
+      this.sortBy = sortBy;
+      this.sortOrder = sortOrder;
+      this.fetchInvoices({ paginate: true });
+    },
+
+    async fetchInvoice(id) {
+      if (this.currentInvoice?.id === id) return;
       this.loading = true;
       this.error = "";
       try {
@@ -53,11 +81,7 @@ export const useInvoicesStore = defineStore("invoices", {
       this.loading = true;
       this.error = "";
       this.errors = {};
-     
       try {
-        const notification = useNotificationStore();
-
-        // Make sure line_items is sent properly
         const payload = {
           ...form,
           line_items: form.line_items.map((item) => ({
@@ -66,14 +90,9 @@ export const useInvoicesStore = defineStore("invoices", {
             unit_price: item.unit_price,
           })),
         };
-
         const res = await api.post("/invoices", payload);
-
-        // Add new invoice to the top
         this.invoices.unshift(res.data);
-        notification.show("Invoice created successfully!", "success");
-
-        // Reset form strings and line items
+        toast.success("Invoice created successfully!");
         for (let key in form) {
           if (key === "line_items") {
             form.line_items = [{ description: "", amount: 0 }];
@@ -81,26 +100,20 @@ export const useInvoicesStore = defineStore("invoices", {
             form[key] = "";
           }
         }
-
         return res.data;
       } catch (err) {
-        if (err.response?.status === 422) {
-          this.errors = err.response.data.errors || {};
-        } else {
-          this.error = "Failed to create invoice. Please try again.";
-        }
+        if (err.response?.status === 422) this.errors = err.response.data.errors || {};
+        else this.error = "Failed to create invoice. Please try again.";
       } finally {
         this.loading = false;
       }
     },
+
     async updateInvoice(id, form) {
       this.loading = true;
       this.error = "";
       this.errors = {};
-
       try {
-        const notification = useNotificationStore();
-
         const payload = {
           ...form,
           line_items: form.line_items.map((item) => ({
@@ -109,23 +122,15 @@ export const useInvoicesStore = defineStore("invoices", {
             unit_price: item.unit_price,
           })),
         };
-
         const res = await api.put(`/invoices/${id}`, payload);
-
-        // Update invoice in list
         const index = this.invoices.findIndex((i) => i.id === id);
         if (index !== -1) this.invoices[index] = res.data;
         this.currentInvoice = res.data;
-
-        notification.show("Invoice updated successfully!", "success");
-
+        toast.success("Invoice updated successfully!");
         return res.data;
       } catch (err) {
-        if (err.response?.status === 422) {
-          this.errors = err.response.data.errors || {};
-        } else {
-          this.error = "Failed to update invoice. Please try again.";
-        }
+        if (err.response?.status === 422) this.errors = err.response.data.errors || {};
+        else this.error = "Failed to update invoice. Please try again.";
       } finally {
         this.loading = false;
       }
@@ -137,7 +142,7 @@ export const useInvoicesStore = defineStore("invoices", {
       try {
         await api.delete(`/invoices/${id}`);
         this.invoices = this.invoices.filter((i) => i.id !== id);
-        useNotificationStore().show("Invoice deleted.", "success");
+        toast.info("Invoice deleted");
       } catch {
         this.error = "Failed to delete invoice.";
       } finally {
@@ -147,36 +152,19 @@ export const useInvoicesStore = defineStore("invoices", {
 
     async payInvoice(invoiceId) {
       try {
-        console.log("Starting payment for invoice:", invoiceId);
-
-        // Load Stripe instance with your public key
         const stripe = await loadStripe(import.meta.env.VITE_STRIPE_KEY);
-        if (!stripe) {
-          throw new Error("Stripe failed to load. Check your VITE_STRIPE_KEY.");
-        }
+        if (!stripe) throw new Error("Stripe failed to load.");
 
-        // Call backend endpoint to create Stripe checkout session
         const { data } = await api.post(`/invoices/${invoiceId}/pay`);
-        console.log("Checkout session data from backend:", data);
+        if (!data?.id) throw new Error("No session ID returned.");
 
-        if (!data?.id) {
-          throw new Error("No session ID returned from backend.");
-        }
-
-        // Redirect user to Stripe Checkout
         const result = await stripe.redirectToCheckout({ sessionId: data.id });
-        if (result.error) {
-          console.error("Stripe redirect error:", result.error.message);
-          this.error = result.error.message;
-        }
+        if (result.error) this.error = result.error.message;
       } catch (err) {
-        console.error("Payment failed:", err);
-        this.error =
-          err.response?.data?.message || err.message || "Payment failed";
+        this.error = err.response?.data?.message || err.message || "Payment failed";
       }
     },
 
-    // Helper for template field errors
     fieldErrors(field) {
       return this.errors[field] || [];
     },

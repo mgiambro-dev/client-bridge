@@ -32,7 +32,6 @@ class InvoicePolicy
     public function create(User $user, Project $project)
     {
         return $user->role === 'admin'
-            || ($user->role === 'client' && $project->client_id === $user->id)
             || ($user->role === 'freelancer' && $project->freelancer_id === $user->id);
     }
 
@@ -52,7 +51,6 @@ class InvoicePolicy
     public function delete(User $user, Invoice $invoice)
     {
         return $user->role === 'admin'
-            || $invoice->client_id === $user->id
             || $invoice->freelancer_id === $user->id;
     }
 

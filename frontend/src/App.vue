@@ -1,7 +1,6 @@
 <script setup>
 import { useAuthStore } from "./stores/auth";
 import { useRouter } from "vue-router";
-import Notification from "./components/Notification.vue";
 
 const auth = useAuthStore();
 const router = useRouter();
@@ -38,5 +37,4 @@ function logout() {
   </nav>
 
   <router-view />
-  <Notification />
 </template>

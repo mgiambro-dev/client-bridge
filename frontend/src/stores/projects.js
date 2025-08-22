@@ -1,6 +1,8 @@
 import { defineStore } from "pinia";
 import api from "../api/axios";
-import { useNotificationStore } from "./notification";
+import { useToast } from "vue-toastification";
+
+const toast = useToast();
 
 export const useProjectsStore = defineStore("projects", {
   state: () => ({
@@ -9,22 +11,53 @@ export const useProjectsStore = defineStore("projects", {
     loading: false,
     error: "",
     errors: {},
+    // New pagination/sorting state
+    page: 1,
+    perPage: 10,
+    total: 0,
+    sortBy: "created_at",
+    sortOrder: "desc",
   }),
   actions: {
-    async fetchProjects() {
+    async fetchProjects({ paginate = false } = {}) {
       this.loading = true;
       this.error = "";
       try {
-        const res = await api.get("/projects");
-         // Sort newest first based on created_at
-        this.projects = res.data.sort(
-          (a, b) => new Date(b.created_at) - new Date(a.created_at)
-        );
+        if (paginate) {
+          // Fetch paginated data from API (assumes backend supports pagination)
+          const res = await api.get("/projects", {
+            params: {
+              page: this.page,
+              per_page: this.perPage,
+              sort: this.sortBy,
+              order: this.sortOrder,
+            },
+          });
+          this.projects = res.data.data;
+          this.total = res.data.total;
+        } else {
+          // Legacy behavior: fetch all projects
+          const res = await api.get("/projects");
+          this.projects = res.data.sort(
+            (a, b) => new Date(b.created_at) - new Date(a.created_at)
+          );
+        }
       } catch (err) {
         this.error = "Failed to fetch projects.";
       } finally {
         this.loading = false;
       }
+    },
+
+    setPage(p) {
+      this.page = p;
+      this.fetchProjects({ paginate: true });
+    },
+
+    setSort(sortBy, sortOrder) {
+      this.sortBy = sortBy;
+      this.sortOrder = sortOrder;
+      this.fetchProjects({ paginate: true });
     },
 
     async fetchProject(id) {
@@ -44,20 +77,14 @@ export const useProjectsStore = defineStore("projects", {
       this.errors = {};
       this.error = "";
       try {
-        const notification = useNotificationStore();
         const res = await api.post("/projects", data);
-        // Add new project to state
-        this.projects.push(res.data);
-        notification.show("Project created successfully!", "success");
-        // Reset form object if passed by reference
+        this.projects.unshift(res.data); // add to top for visibility
+        toast.success("Project created successfully!");
         if (typeof data === "object") {
           for (let key in data) {
-            if (typeof data[key] === "string") {
-              data[key] = "";
-            }
+            if (typeof data[key] === "string") data[key] = "";
           }
         }
-
         return res.data;
       } catch (err) {
         if (err.response?.status === 422) {
@@ -67,19 +94,17 @@ export const useProjectsStore = defineStore("projects", {
         }
       }
     },
+
     async updateProject(id, data) {
       this.loading = true;
       this.error = "";
       this.errors = {};
-
       try {
-         const notification = useNotificationStore();
         const res = await api.put(`/projects/${id}`, data);
-        // Update the project in the list
         const index = this.projects.findIndex((p) => p.id === id);
         if (index !== -1) this.projects[index] = res.data;
         this.currentProject = res.data;
-        notification.show("Project updated!", "success");
+        toast.success("Project updated!");
       } catch (err) {
         if (err.response?.status === 422) {
           this.errors = err.response.data.errors || {};

@@ -3,7 +3,6 @@
     <div class="flex justify-between items-center mb-6">
       <h1 class="text-xl font-bold">Invoices</h1>
 
-      <!-- Create: admin + freelancer -->
       <router-link
         v-if="canCreate"
         to="/invoices/create"
@@ -22,12 +21,17 @@
         <table class="w-full border-collapse border border-gray-300">
           <thead class="bg-gray-100 sticky top-0 z-10">
             <tr>
-              <th class="p-2 border">#</th>
-              <th class="p-2 border">Project</th>
-              <th class="p-2 border">Client</th>
-              <th class="p-2 border">Amount</th>
-              <th class="p-2 border">Due Date</th>
-              <th class="p-2 border">Status</th>
+              <th class="p-2 border cursor-pointer" @click="sort('id')">
+                #
+                <span v-if="invoicesStore.sortBy === 'id'">
+                  {{ invoicesStore.sortOrder === 'asc' ? '▲' : '▼' }}
+                </span>
+              </th>
+              <th class="p-2 border cursor-pointer" @click="sort('project')">Project</th>
+              <th class="p-2 border cursor-pointer" @click="sort('client')">Client</th>
+              <th class="p-2 border cursor-pointer" @click="sort('amount')">Amount</th>
+              <th class="p-2 border cursor-pointer" @click="sort('due_date')">Due Date</th>
+              <th class="p-2 border cursor-pointer" @click="sort('status')">Status</th>
               <th class="p-2 border">Actions</th>
             </tr>
           </thead>
@@ -40,13 +44,10 @@
               <td class="p-2 border">{{ invoice.id }}</td>
               <td class="p-2 border">{{ invoice.project?.name || "N/A" }}</td>
               <td class="p-2 border">{{ invoice.client?.name || "N/A" }}</td>
-              <td class="p-2 border">
-                ${{ Number(invoice.amount ?? 0).toFixed(2) }}
-              </td>
+              <td class="p-2 border">${{ Number(invoice.amount ?? 0).toFixed(2) }}</td>
               <td class="p-2 border">{{ invoice.due_date }}</td>
               <td class="p-2 border capitalize">{{ invoice.status }}</td>
               <td class="p-2 border space-x-2">
-                <!-- View: everyone -->
                 <router-link
                   :to="`/invoices/${invoice.id}`"
                   class="text-blue-600 hover:underline"
@@ -54,7 +55,6 @@
                   View
                 </router-link>
 
-                <!-- Edit: admin OR owning freelancer -->
                 <router-link
                   v-if="canEdit(invoice)"
                   :to="`/invoices/${invoice.id}/edit`"
@@ -63,7 +63,6 @@
                   Edit
                 </router-link>
 
-                <!-- Delete: admin only -->
                 <button
                   v-if="canDelete"
                   @click="confirmDelete(invoice.id)"
@@ -74,14 +73,32 @@
               </td>
             </tr>
 
-            <!-- Empty state -->
-            <tr v-if="!invoicesStore.invoices?.length">
+            <tr v-if="!visibleInvoices.length">
               <td class="p-4 text-center text-gray-500" colspan="7">
                 No invoices found.
               </td>
             </tr>
           </tbody>
         </table>
+      </div>
+
+      <!-- Pagination -->
+      <div class="flex justify-center mt-4 space-x-2">
+        <button
+          :disabled="invoicesStore.page === 1"
+          @click="invoicesStore.setPage(invoicesStore.page - 1)"
+          class="px-3 py-1 bg-gray-200 rounded disabled:opacity-50"
+        >
+          Prev
+        </button>
+        <span>Page {{ invoicesStore.page }} of {{ totalPages }}</span>
+        <button
+          :disabled="invoicesStore.page >= totalPages"
+          @click="invoicesStore.setPage(invoicesStore.page + 1)"
+          class="px-3 py-1 bg-gray-200 rounded disabled:opacity-50"
+        >
+          Next
+        </button>
       </div>
     </div>
   </div>
@@ -95,42 +112,16 @@ import { useAuthStore } from "../stores/auth";
 const invoicesStore = useInvoicesStore();
 const auth = useAuthStore();
 
-// Filtered invoices based on user role
-const visibleInvoices = computed(() => {
-  if (!invoicesStore.invoices) return [];
-
-  switch (role.value) {
-    case "admin":
-      return invoicesStore.invoices; // see all
-    case "freelancer":
-      return invoicesStore.invoices.filter(
-        (inv) => inv.freelancer_id === userId.value
-      );
-    case "client":
-      return invoicesStore.invoices.filter(
-        (inv) => inv.client_id === userId.value
-      );
-    default:
-      return []; // no role, no access
-  }
-});
-
-
-onMounted(() => {
-  invoicesStore.fetchInvoices();
-});
-
-// Role helpers (no dependency on getters; works with your existing auth store)
+// Role helpers
 const role = computed(() => auth.user?.role || null);
 const userId = computed(() => auth.user?.id || null);
 
 const canCreate = computed(() => role.value === "admin" || role.value === "freelancer");
 const canDelete = computed(() => role.value === "admin" || role.value === "freelancer");
 
-// Edit allowed for admin, or freelancer who owns the invoice
-function canEdit(project) {
+function canEdit(invoice) {
   if (role.value === "admin") return true;
-  if (role.value === "freelancer" && project.freelancer_id === userId.value) return true;
+  if (role.value === "freelancer" && invoice.freelancer_id === userId.value) return true;
   return false;
 }
 
@@ -139,4 +130,33 @@ function confirmDelete(id) {
     invoicesStore.deleteInvoice(id);
   }
 }
+
+// Sorting handler
+function sort(column) {
+  const order =
+    invoicesStore.sortBy === column && invoicesStore.sortOrder === "asc"
+      ? "desc"
+      : "asc";
+  invoicesStore.setSort(column, order);
+}
+
+// Filtered invoices based on role
+const visibleInvoices = computed(() => {
+  if (!invoicesStore.invoices) return [];
+  switch (role.value) {
+    case "admin": return invoicesStore.invoices;
+    case "freelancer": return invoicesStore.invoices.filter(inv => inv.freelancer_id === userId.value);
+    case "client": return invoicesStore.invoices.filter(inv => inv.client_id === userId.value);
+    default: return [];
+  }
+});
+
+// Total pages
+const totalPages = computed(() =>
+  Math.ceil(invoicesStore.total / invoicesStore.perPage)
+);
+
+onMounted(() => {
+  invoicesStore.fetchInvoices({ paginate: true });
+});
 </script>
