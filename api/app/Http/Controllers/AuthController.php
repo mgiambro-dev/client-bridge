@@ -75,6 +75,37 @@ class AuthController extends Controller
         ], 201);
     }
 
+    public function completeOnboarding(Request $request)
+    {
+        $user = $request->user();
+        $user->onboarded_at = now();
+        $user->save();
+
+        return response()->json(['message' => 'Onboarding completed']);
+    }
+
+    public function update(Request $request, $id)
+    {
+        $user = Auth::user();
+
+        // Ensure a user can only update themselves unless admin
+        if ($user->id != $id && $user->role !== 'admin') {
+            return response()->json(['error' => 'Unauthorized'], 403);
+        }
+
+        $data = $request->validate([
+            'name' => 'sometimes|string|max:255',
+            'company' => 'nullable|string|max:255',
+        ]);
+
+        $targetUser = User::findOrFail($id);
+        $targetUser->update($data);
+
+        return response()->json([
+            'message' => 'Profile updated successfully',
+            'user' => $targetUser,
+        ]);
+    }
 
     public function logout(Request $request)
     {

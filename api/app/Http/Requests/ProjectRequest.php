@@ -21,12 +21,18 @@ class ProjectRequest extends FormRequest
      */
     public function rules(): array
     {
-        return [
+        $rules = [
             'name' => 'required|string',
             'description' => 'nullable|string',
             'status' => 'nullable|string',
             'client_id' => 'required|exists:users,id',
-            'freelancer_id' => 'required|exists:users,id',
         ];
+
+        // Skip client ID validation if onboarding
+        if (!$this->boolean('onboarding')) {
+            $rules['freelancer_id'] = 'required|exists:users,id';
+        }
+
+        return $rules;
     }
 }

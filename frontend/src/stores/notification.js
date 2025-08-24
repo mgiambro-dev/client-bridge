@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
-
+// DEPRECATED 
 export const useNotificationStore = defineStore('notification', () => {
   const message = ref('')
   const type = ref('') // e.g. 'success', 'error', 'info'

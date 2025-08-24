@@ -41,7 +41,14 @@ class ProjectController extends Controller
     {
         $this->authorize('create', Project::class);
 
+        $user = Auth::user();
+
         $data = $request->validated();
+
+        if ($request->boolean('onboarding')) {
+            if ($user->role === 'freelancer') $data['freelancer_id'] = $user->id;
+            if ($user->role === 'client') $data['client_id'] = $user->id;
+        }
 
         $project = Project::create($data);
 

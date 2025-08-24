@@ -71,6 +71,10 @@ Route::middleware('auth:sanctum')->group(function () {
     // Payment Routes
     Route::post('/invoices/{invoice}/pay', [InvoicePaymentController::class, 'pay']);
     Route::post('/invoices/{invoice}/mark-paid', [InvoicePaymentController::class, 'markPaid']);
+
+    // Onboarding
+    Route::post('/onboarding/complete', [AuthController::class, 'completeOnboarding']);
+    Route::put('/users/{id}', [AuthController::class, 'update']);
 });
 
 // Public routes

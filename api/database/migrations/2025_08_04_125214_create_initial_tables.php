@@ -22,6 +22,7 @@ return new class extends Migration {
         Schema::table('users', function (Blueprint $table) {
             $table->enum('role', ['admin', 'client', 'freelancer'])->after('password');
             $table->unsignedBigInteger('invited_by')->nullable()->after('role');
+            $table->timestamp('onboarded_at')->nullable()->after('invited_by');
         });
 
         Schema::create('projects', function (Blueprint $table) {

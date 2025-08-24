@@ -13,7 +13,8 @@ import ProjectEdit from "../views/ProjectEdit.vue";
 import ProjectCreate from "../views/ProjectCreate.vue";
 import ProjectView from "../views/ProjectView.vue";
 import NotFound from "../views/NotFound.vue";
-import UnAuthorized from "../views/UnAuthorized.vue";
+import Unauthorized from "../views/Unauthorized.vue";
+import Onboarding from "../views/Onboarding.vue";
 
 // Role guard helper
 function requireRole(allowedRoles) {
@@ -93,14 +94,41 @@ const routes = [
   },
   {
     path: "/unauthorized",
-    name: "UnAuthorized",
-    component: UnAuthorized,
+    name: "Unauthorized",
+    component: Unauthorized,
+  },
+  {
+    path: "/onboarding",
+    name: "Onboarding",
+    component: () => import("../views/Onboarding.vue"),
+    meta: { requiresAuth: true }, // must be logged in
   },
 ];
 
 const router = createRouter({
   history: createWebHistory(),
   routes,
+});
+
+// 🔑 Navigation Guard
+router.beforeEach((to, from, next) => {
+  const auth = useAuthStore();
+
+  // Redirect to login if not authenticated
+  if (to.meta.requiresAuth && !auth.isAuthenticated) {
+    return next("/login");
+  }
+
+  // If user is logged in but hasn't onboarded, always send them to onboarding
+  if (
+    auth.isAuthenticated &&
+    !auth.user?.onboarded_at &&
+    to.name !== "Onboarding"
+  ) {
+    return next({ name: "Onboarding" });
+  }
+
+  next();
 });
 
 export default router;
