@@ -4,15 +4,15 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\MessageResource;
-use App\Models\Message;
 use App\Models\Project;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 
 class MessageController extends Controller
 {
-    public function index(Project $project)
+    public function index(Project $project): AnonymousResourceCollection
     {
         // Return messages for the project, newest last
         $messages = $project->messages()
@@ -23,7 +23,7 @@ class MessageController extends Controller
         return MessageResource::collection($messages);
     }
 
-    public function store(Request $request, Project $project)
+    public function store(Request $request, Project $project): MessageResource
     {
         $request->validate([
             'body' => 'nullable|string',
@@ -53,7 +53,6 @@ class MessageController extends Controller
             ]);
         }
 
-        // return response()->json($message, 201);
         return new MessageResource($message->load(['sender','attachments']));
     }
 }

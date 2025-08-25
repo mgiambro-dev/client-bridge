@@ -7,6 +7,7 @@ use App\Http\Requests\ProjectRequest;
 use Illuminate\Support\Facades\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class ProjectController extends Controller
@@ -16,7 +17,7 @@ class ProjectController extends Controller
     /**
      * List projects based on role.
      */
-    public function index(Request $request)
+    public function index(Request $request): JsonResponse
     {
         $user = Auth::user();
 
@@ -37,7 +38,7 @@ class ProjectController extends Controller
     /**
      * Create a project.
      */
-    public function store(ProjectRequest $request)
+    public function store(ProjectRequest $request): JsonResponse
     {
         $this->authorize('create', Project::class);
 
@@ -59,7 +60,7 @@ class ProjectController extends Controller
     /**
      * Show a project.
      */
-    public function show(Project $project)
+    public function show(Project $project): JsonResponse
     {
         $this->authorize('view', $project);
 
@@ -69,7 +70,7 @@ class ProjectController extends Controller
     /**
      * Update a project.
      */
-    public function update(ProjectRequest $request, Project $project)
+    public function update(ProjectRequest $request, Project $project):JsonResponse
     {
         $this->authorize('update', $project);
 
@@ -81,7 +82,7 @@ class ProjectController extends Controller
     /**
      * Delete a project.
      */
-    public function destroy(Project $project)
+    public function destroy(Project $project): JsonResponse
     {
         $this->authorize('delete', $project);
 
@@ -90,7 +91,7 @@ class ProjectController extends Controller
         return response()->json(null, 204);
     }
 
-    public function projectsByClient(User $client)
+    public function projectsByClient(User $client): JsonResponse
     {
         $user = Auth::user();
 
@@ -106,7 +107,7 @@ class ProjectController extends Controller
         return response()->json($projects);
     }
 
-    public function projectsByFreelancer(User $freelancer)
+    public function projectsByFreelancer(User $freelancer): JsonResponse
     {
         $user = Auth::user();
 
@@ -118,6 +119,14 @@ class ProjectController extends Controller
         $projects = Project::where('freelancer_id', $freelancer->id)
             ->select('id', 'name')
             ->get();
+
+        return response()->json($projects);
+    }
+
+    // For Admin
+    public function all(): JsonResponse
+    {
+        $projects = Project::all() ->select('id', 'name');
 
         return response()->json($projects);
     }

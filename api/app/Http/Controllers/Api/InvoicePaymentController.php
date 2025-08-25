@@ -9,13 +9,14 @@ use Illuminate\Support\Facades\Log;
 use Stripe\Stripe;
 use Stripe\Checkout\Session;
 use App\Notifications\InvoicePaid;
+use Illuminate\Http\JsonResponse;
 
 class InvoicePaymentController extends Controller
 {
 
     use AuthorizesRequests;
 
-    public function pay(Invoice $invoice)
+    public function pay(Invoice $invoice): JsonResponse
     {
         Log::info('Stripe processsing.. .');
 
@@ -51,13 +52,13 @@ class InvoicePaymentController extends Controller
         return response()->json(['id' => $session->id]);
     }
 
-    public function markPaid(Invoice $invoice)
+    public function markPaid(Invoice $invoice): JsonResponse
     {
         Log::info('auth');
         $this->authorize('update', $invoice);
-Log::info('before');
+
         $invoice->update(['status' => 'paid']);
-Log::info('after');
+
         $invoice->freelancer->notify(new InvoicePaid($invoice));
 
         $invoice->client->notify(new InvoicePaid($invoice));

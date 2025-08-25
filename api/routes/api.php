@@ -28,29 +28,18 @@ Route::middleware('auth:sanctum')->group(function () {
      // Project routes
     Route::get('/projects', [ProjectController::class, 'index']);
     Route::post('/projects', [ProjectController::class, 'store']);
-    Route::get('/projects/{project}', [ProjectController::class, 'show']);
+    Route::get('/projects/all', [ProjectController::class, 'all']);
+    Route::get('/projects/{project}', [ProjectController::class, 'show'])->whereNumber('project');
     Route::put('/projects/{project}', [ProjectController::class, 'update']);
     Route::delete('/projects/{project}', [ProjectController::class, 'destroy']);
     Route::get('/projects/client/{client}', [ProjectController::class, 'projectsByClient']);
     Route::get('/projects/freelancer/{freelancer}', [ProjectController::class, 'projectsByFreelancer']);
 
-    // Invoice routes
-    // Route::get('/invoices', [InvoiceController::class, 'index']);
-    // Route::post('/invoices', [InvoiceController::class, 'store']);
-    // Route::get('/invoices/{invoice}', [InvoiceController::class, 'show']);
-    // Route::put('/invoices/{invoice}', [InvoiceController::class, 'update']);
-    // Route::delete('/invoices/{invoice}', [InvoiceController::class, 'destroy']);
-
     // Message routes
-    // Route::get('/messages', [MessageController::class, 'index']);
-    // Route::post('/messages', [MessageController::class, 'store']);
     Route::get('/projects/{project}/messages', [MessageController::class, 'index']);
     Route::post('/projects/{project}/messages', [MessageController::class, 'store']);
     Route::get('/attachments/{attachment}', [AttachmentController::class, 'download'])->name('attachments.download');
     Route::get('/attachments/{attachment}/signed', [AttachmentController::class, 'signedUrl'])->name('attachments.signed');
-
-    // Upload routes
-    Route::post('/uploads', [UploadController::class, 'store']);
 
     // Client routes
     Route::get('/clients', [ClientController::class, 'index']);
@@ -73,6 +62,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/invoices/{invoice}/mark-paid', [InvoicePaymentController::class, 'markPaid']);
 
     // Onboarding
+    Route::post('/invite', [AuthController::class, 'invite']);
     Route::post('/onboarding/complete', [AuthController::class, 'completeOnboarding']);
     Route::put('/users/{id}', [AuthController::class, 'update']);
 });
@@ -80,9 +70,8 @@ Route::middleware('auth:sanctum')->group(function () {
 // Public routes
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
-Route::post('/invite', [AuthController::class, 'invite']);
 Route::post('/forgot-password', [PasswordResetLinkController::class, 'store']);
-Route::post('/reset-password', [NewPasswordController::class, 'store']);
+Route::post('/reset-password', [NewPasswordController::class, 'store'])->name('password.reset');
 Route::get('/test', function () {
     return response()->json([
         'message' => 'Hello from Laravel API!',

@@ -6,14 +6,17 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\MessageAttachment;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Routing\ResponseFactory;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class AttachmentController extends Controller
 {
     use AuthorizesRequests;
 
-    public function download(MessageAttachment $attachment, Request $request)
+    public function download(MessageAttachment $attachment, Request $request): BinaryFileResponse
     {
         $user = $request->user();
 
@@ -40,7 +43,7 @@ class AttachmentController extends Controller
         return response()->download($path, $attachment->file_name);
     }
 
-    public function signedUrl(MessageAttachment $attachment, Request $request)
+    public function signedUrl(MessageAttachment $attachment, Request $request): JsonResponse
     {
         $user = $request->user();
         $message = $attachment->message;

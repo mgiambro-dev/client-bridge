@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\DB;
 use App\Models\Project;
 use App\Models\User;
 use App\Notifications\InvoiceIssued;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 
@@ -18,7 +19,7 @@ class InvoiceController extends Controller
 {
     use AuthorizesRequests;
 
-    public function index(Request $request)
+    public function index(Request $request): JsonResponse
     {
         $query= Invoice::with(['project', 'client', 'freelancer'])
             ->visibleTo(Auth::user());
@@ -34,7 +35,7 @@ class InvoiceController extends Controller
     }
 
 
-    public function store(InvoiceRequest $request)
+    public function store(InvoiceRequest $request): JsonResponse
     {
         $validated = $request->validated();
 
@@ -73,7 +74,7 @@ class InvoiceController extends Controller
         });
     }
 
-    public function show(Invoice $invoice)
+    public function show(Invoice $invoice): JsonResponse
     {
         $this->authorize('view', $invoice);
 
@@ -82,7 +83,7 @@ class InvoiceController extends Controller
         return response()->json($invoice);
     }
 
-    public function update(InvoiceRequest $request, Invoice $invoice)
+    public function update(InvoiceRequest $request, Invoice $invoice): JsonResponse
     {
         $this->authorize('update', $invoice);
 
@@ -108,7 +109,7 @@ class InvoiceController extends Controller
     }
 
 
-    public function destroy(Invoice $invoice)
+    public function destroy(Invoice $invoice): JsonResponse
     {
         $this->authorize('delete', $invoice);
 
