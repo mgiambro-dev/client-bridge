@@ -56,12 +56,12 @@
                 {{ statusLabels[project.status] }}
               </td>
               <td class="p-2 border space-x-2">
-                <router-link
+                <!-- <router-link
                   :to="`/projects/${project.id}`"
                   class="text-blue-600 hover:underline"
                 >
                   View
-                </router-link>
+                </router-link> -->
                 <router-link
                   v-if="canEdit(project)"
                   :to="`/projects/${project.id}/edit`"

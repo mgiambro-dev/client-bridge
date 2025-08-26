@@ -40,7 +40,7 @@ onMounted(async () => {
 
     // Projects
     if (user.role === "admin") {
-      const projectsRes = await api.get("/projects");
+      const projectsRes = await api.get("/projects/all");
       projects.value = projectsRes.data;
     } else if (user.role === "client") {
       const projectsRes = await api.get(`/projects/client/${user.id}`);

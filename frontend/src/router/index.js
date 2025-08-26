@@ -7,7 +7,6 @@ import RegisterView from "../views/RegisterForm.vue";
 import ProfileView from "../views/ProfileForm.vue";
 import PasswordForgotForm from "../views/PasswordForgotForm.vue";
 import PasswordResetForm from "../views/PasswordResetForm.vue";
-import InviteAcceptForm from "../views/InviteAcceptForm.vue";
 import ProjectsList from "../views/ProjectsList.vue";
 import ProjectEdit from "../views/ProjectEdit.vue";
 import ProjectCreate from "../views/ProjectCreate.vue";
@@ -15,6 +14,8 @@ import ProjectView from "../views/ProjectView.vue";
 import NotFound from "../views/NotFound.vue";
 import Unauthorized from "../views/Unauthorized.vue";
 import Onboarding from "../views/Onboarding.vue";
+import InviteUser from "../views/InviteUser.vue";
+import InviteAccept from "../views/InviteAccept.vue";
 
 // Role guard helper
 function requireRole(allowedRoles) {
@@ -42,11 +43,6 @@ const routes = [
     path: "/reset-password",
     name: "Reset Password",
     component: PasswordResetForm,
-  },
-  {
-    path: "/invite-accept",
-    name: "Invitee Accept",
-    component: InviteAcceptForm,
   },
 
   // Projects routes
@@ -100,8 +96,19 @@ const routes = [
   {
     path: "/onboarding",
     name: "Onboarding",
-    component: () => import("../views/Onboarding.vue"),
+    component: Onboarding,
     meta: { requiresAuth: true }, // must be logged in
+  },
+  {
+    path: "/users/invite",
+    name: "InviteUser",
+    component: InviteUser,
+    meta: { requiresAuth: true, roles: ["admin", "freelancer"] },
+  },
+  {
+    path: "/invite-accept",
+    name: "Invitee Accept",
+    component: InviteAccept,
   },
 ];
 

@@ -1,6 +1,14 @@
 <template>
   <div class="p-6">
-    <h1 class="text-3xl font-bold mb-6">Dashboard</h1>
+    <div class="flex items-center justify-between mb-6">
+      <h1 class="text-3xl font-bold">Dashboard</h1>
+      <router-link
+        to="/users/invite"
+        class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700"
+      >
+        Invite User
+      </router-link>
+    </div>
 
     <!-- Stats Cards -->
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-8">
@@ -57,7 +65,11 @@
     <!-- Recent Activity -->
     <div class="mt-8">
       <h2 class="text-xl font-bold mb-4">Recent Activity</h2>
-      <ul class="divide-y divide-gray-200 bg-white shadow rounded-lg">
+      <ul
+        class="divide-y divide-gray-200 bg-white shadow rounded-lg max-h-96 overflow-y-auto"
+        @touchstart.passive
+        @touchmove.passive
+      >
         <li
           v-for="invoice in invoicesStore.invoices.slice(0, 5)"
           :key="invoice.id"
@@ -73,27 +85,33 @@
               {{ invoice.status }}
             </span>
           </p>
-          <p class="text-sm text-gray-500">{{ invoice.created_at }}</p>
+          <p class="text-sm text-gray-500">{{ formatDate(invoice.created_at) }}</p>
         </li>
       </ul>
     </div>
   </div>
 </template>
 
+
 <script setup>
 import { computed, onMounted } from "vue";
 import { useProjectsStore } from "../stores/projects";
 import { useInvoicesStore } from "../stores/invoices";
-import dayjs from "dayjs"; // 📦 install with: npm install dayjs
+import dayjs from "dayjs";
 
 const projectsStore = useProjectsStore();
 const invoicesStore = useInvoicesStore();
+
+function formatDate(dateString) {
+  return dayjs(dateString).format("MMMM D, YYYY h:mm A")
+}
 
 onMounted(() => {
   if (!projectsStore.projects.length) projectsStore.fetchProjects();
   if (!invoicesStore.invoices.length) invoicesStore.fetchInvoices();
 });
 
+// --- Stats ---
 const stats = computed(() => {
   const projects = projectsStore.projects || [];
   return {
@@ -103,12 +121,12 @@ const stats = computed(() => {
   };
 });
 
-// ✅ Pie chart for projects
-const chartSeries = computed(() => [
-  stats.value.active,
-  stats.value.completed,
-  stats.value.total - stats.value.active - stats.value.completed,
-]);
+// --- Projects Pie Chart ---
+const chartSeries = computed(() => {
+  const s = stats.value;
+  if (!s) return [0, 0, 0];
+  return [s.active, s.completed, Math.max(s.total - s.active - s.completed, 0)];
+});
 
 const chartOptions = {
   labels: ["Active", "Completed", "Other"],
@@ -118,13 +136,11 @@ const chartOptions = {
   tooltip: { enabled: true },
 };
 
-// ✅ Bar chart for invoices
+// --- Monthly Invoices Bar Chart ---
 const invoiceChartSeries = computed(() => {
   const invoices = invoicesStore.invoices || [];
   const months = Array.from({ length: 6 }, (_, i) =>
-    dayjs()
-      .subtract(5 - i, "month")
-      .format("MMM")
+    dayjs().subtract(5 - i, "month").format("MMM")
   );
 
   const paid = Array(6).fill(0);
@@ -149,14 +165,43 @@ const invoiceChartOptions = computed(() => ({
   plotOptions: { bar: { horizontal: false, columnWidth: "50%" } },
   xaxis: {
     categories: Array.from({ length: 6 }, (_, i) =>
-      dayjs()
-        .subtract(5 - i, "month")
-        .format("MMM")
+      dayjs().subtract(5 - i, "month").format("MMM")
     ),
   },
-  colors: ["#34D399", "#F87171"], // green for paid, red for unpaid
+  colors: ["#34D399", "#F87171"], // green/red
   legend: { position: "bottom" },
   dataLabels: { enabled: true },
   tooltip: { y: { formatter: (val) => `${val} invoices` } },
 }));
+
+// --- Monthly Revenue Line Chart ---
+const revenueChartSeries = computed(() => {
+  const invoices = invoicesStore.invoices || [];
+  const months = Array.from({ length: 6 }, (_, i) =>
+    dayjs().subtract(5 - i, "month").format("MMM")
+  );
+
+  const revenue = Array(6).fill(0);
+  invoices.forEach((inv) => {
+    if (inv.status === "paid") {
+      const monthIndex = months.indexOf(dayjs(inv.created_at).format("MMM"));
+      if (monthIndex !== -1) revenue[monthIndex] += Number(inv.amount ?? 0);
+    }
+  });
+
+  return [{ name: "Revenue", data: revenue }];
+});
+
+const revenueChartOptions = computed(() => ({
+  chart: { toolbar: { show: false } },
+  xaxis: {
+    categories: Array.from({ length: 6 }, (_, i) =>
+      dayjs().subtract(5 - i, "month").format("MMM")
+    ),
+  },
+  dataLabels: { enabled: true },
+  tooltip: { y: { formatter: (val) => `$${val.toFixed(2)}` } },
+  colors: ["#3B82F6"],
+}));
 </script>
+

@@ -1,30 +1,36 @@
+// stores/invite.js
 import { defineStore } from "pinia";
 import api from "../api/axios";
 
 export const useInviteStore = defineStore("invite", {
   state: () => ({
     loading: false,
-    success: "",
-    error: "",
+    error: null,
+    success: null,
     errors: {},
   }),
   actions: {
-    async acceptInvite(payload) {
+    async acceptInvite(form) {
       this.loading = true;
-      this.error = "";
+      this.error = null;
+      this.success = null;
       this.errors = {};
-      this.success = "";
 
       try {
-        await api.post("/invite/accept", payload);
-        this.success = "Account setup complete! Redirecting to login...";
+        await api.post("/reset-password", {
+          token: form.token,
+          email: form.email,
+          password: form.password,
+          password_confirmation: form.password_confirmation,
+        });
+
+        this.success = "Password set successfully! You can now log in.";
         return true;
       } catch (err) {
-        if (err.response?.status === 422) {
-          this.errors = err.response.data.errors || {};
-        } else {
-          this.error = "Failed to accept invite.";
+        if (err.response?.data?.errors) {
+          this.errors = err.response.data.errors;
         }
+        this.error = err.response?.data?.message || "Something went wrong.";
         return false;
       } finally {
         this.loading = false;

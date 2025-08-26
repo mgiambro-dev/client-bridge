@@ -374,18 +374,6 @@ function validate() {
 }
 
 async function handleSubmit() {
-  // if (!validate()) return;
-  // try {
-  //   if (isEdit.value) {
-  //     await api.put(`/invoices/${form.id}`, form);
-  //   } else {
-  //     await api.post("/invoices", form);
-  //   }
-  //   router.push({ name: "invoices.list" });
-  // } catch (err) {
-  //   error.value = err.response?.data?.message || "Failed to save invoice";
-  // }
-
   if (!validate()) return;
 
   const payload = { ...form };

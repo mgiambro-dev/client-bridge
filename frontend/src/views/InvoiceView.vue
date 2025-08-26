@@ -84,7 +84,7 @@ onMounted(async () => {
   }
 
   try {
-    const requests = [api.get("/projects")];
+    const requests = [api.get("/projects/all")];
 
     // Only fetch freelancers & clients if user is admin
     if (userRole.value === "admin") {

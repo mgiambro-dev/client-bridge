@@ -49,7 +49,7 @@ const clients = ref([]);
 
 onMounted(async () => {
   await invoicesStore.fetchInvoice(route.params.id);
-  await projectsStore.fetchProjects();
+  const projectsRes = await projectsStore.fetchProjects();
 
   try {
     const user = authStore.user;
